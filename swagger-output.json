@@ -192,6 +192,60 @@
         }
       }
     },
+    "/consultas/{consulta_id}": {
+      "get": {
+        "tags": [
+          "Consultas"
+        ],
+        "summary": "Detalle de una consulta con su foto del sistema y sus soluciones",
+        "description": "",
+        "parameters": [
+          {
+            "name": "consulta_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Detalle de la consulta"
+          },
+          "404": {
+            "description": "No existe"
+          }
+        }
+      }
+    },
+    "/consultas/{consulta_id}/soluciones": {
+      "get": {
+        "tags": [
+          "Soluciones"
+        ],
+        "summary": "Soluciones de una consulta, de la mas nueva a la mas vieja",
+        "description": "",
+        "parameters": [
+          {
+            "name": "consulta_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de soluciones"
+          },
+          "404": {
+            "description": "No existe"
+          }
+        }
+      }
+    },
     "/topicos/": {
       "get": {
         "tags": [

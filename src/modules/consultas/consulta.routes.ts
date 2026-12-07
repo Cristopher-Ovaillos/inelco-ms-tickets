@@ -1,8 +1,12 @@
 import { Router } from 'express';
 import { asyncHandler } from '../../core/utils/asyncHandler.ts';
 import { validateRequest } from '../../core/middlewares/validateRequest.ts';
-import { crearConsultaTecnicaSchema, listarConsultasSchema } from './consulta.schema.ts';
-import { crearTecnica, listar } from './consulta.controller.ts';
+import {
+    crearConsultaTecnicaSchema, listarConsultasSchema, consultaIdSchema,
+} from './consulta.schema.ts';
+import {
+    crearTecnica, listar, detalle, listarSoluciones,
+} from './consulta.controller.ts';
 
 const router = Router();
 
@@ -46,6 +50,23 @@ router.get('/', validateRequest(listarConsultasSchema), asyncHandler(async (req,
     // #swagger.responses[200] = { description: 'Lista paginada de consultas' }
     // #swagger.responses[400] = { description: 'Filtro inválido (estado, orden, uuid)' }
     return listar(req, res);
+}));
+
+// va despues de las rutas fijas (/tecnicas): si no, "tecnicas" se leeria como un consulta_id
+router.get('/:consulta_id', validateRequest(consultaIdSchema), asyncHandler(async (req, res) => {
+    // #swagger.tags = ['Consultas']
+    // #swagger.summary = 'Detalle de una consulta con su foto del sistema y sus soluciones'
+    // #swagger.responses[200] = { description: 'Detalle de la consulta' }
+    // #swagger.responses[404] = { description: 'No existe' }
+    return detalle(req, res);
+}));
+
+router.get('/:consulta_id/soluciones', validateRequest(consultaIdSchema), asyncHandler(async (req, res) => {
+    // #swagger.tags = ['Soluciones']
+    // #swagger.summary = 'Soluciones de una consulta, de la mas nueva a la mas vieja'
+    // #swagger.responses[200] = { description: 'Lista de soluciones' }
+    // #swagger.responses[404] = { description: 'No existe' }
+    return listarSoluciones(req, res);
 }));
 
 export default router;

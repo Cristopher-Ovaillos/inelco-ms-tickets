@@ -8,6 +8,16 @@ export const crearTecnica = async (req: Request, res: Response) => {
     sendSuccess(res, consulta, 201, 'Consulta técnica creada');
 };
 
+export const detalle = async (req: Request, res: Response) => {
+    const consulta = await service.obtenerConsulta(Number(req.params.consulta_id));
+    sendSuccess(res, consulta);
+};
+
+export const listarSoluciones = async (req: Request, res: Response) => {
+    const soluciones = await service.listarSolucionesDeConsulta(Number(req.params.consulta_id));
+    sendSuccess(res, soluciones);
+};
+
 export const listar = async (req: Request, res: Response) => {
     // validateRequest ya valido y convirtio req.query; express no lo sabe, por eso se indica el tipo
     const query = req.query as unknown as ListarConsultasQuery;

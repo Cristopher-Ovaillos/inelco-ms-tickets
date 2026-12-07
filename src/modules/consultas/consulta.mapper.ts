@@ -1,4 +1,6 @@
 import { type ConsultaRow, type ConsultaTecnicaRow, type ConsultaListaRow } from './consulta.repository.ts';
+import { type SolucionRow } from '../soluciones/solucion.repository.ts';
+import { toSolucionDto } from '../soluciones/solucion.mapper.ts';
 
 export const toConsultaTecnicaDto = (consulta: ConsultaRow, tecnica: ConsultaTecnicaRow) => ({
     id: consulta.id,
@@ -13,7 +15,20 @@ export const toConsultaTecnicaDto = (consulta: ConsultaRow, tecnica: ConsultaTec
     datos_sistema_cache: tecnica.datos_sistema_cache,
 });
 
+// el listado deja datos_sistema_cache en null: no se carga la lista con ese json: pesa y solo hace falta en el detalle
 export const toConsultaListaDto = (fila: ConsultaListaRow) => {
+    return toConsultaDto(fila, null);
+};
+
+// el detalle muestra la foto del sistema y las soluciones de la consulta
+export const toConsultaDetalleDto = (fila: ConsultaListaRow, soluciones: SolucionRow[]) => {
+    const dto = toConsultaDto(fila, fila.datos_sistema_cache);
+    const solucionesDto = soluciones.map(toSolucionDto);
+    // los tres puntos copian todos los campos de dto y despues se suma el campo soluciones
+    return { ...dto, soluciones: solucionesDto };
+};
+
+const toConsultaDto = (fila: ConsultaListaRow, datosSistema: unknown) => {
     // una consulta abierta todavia no tiene fecha de cierre
     let fechaCierre: string | null = null;
     if (fila.fecha_cierre) {
@@ -39,8 +54,7 @@ export const toConsultaListaDto = (fila: ConsultaListaRow) => {
         fecha_actualizacion: fila.fecha_actualizacion.toISOString(),
         fecha_cierre: fechaCierre,
         sistema_externo_id: fila.sistema_externo_id,
-        //el contrato lo deja en null en los listados para no cargarlos
-        datos_sistema_cache: null,
+        datos_sistema_cache: datosSistema,
         guest_nombre: fila.guest_nombre,
         guest_email: fila.guest_email,
         guest_telefono: fila.guest_telefono,

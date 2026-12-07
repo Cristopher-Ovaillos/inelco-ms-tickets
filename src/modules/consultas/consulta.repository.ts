@@ -57,11 +57,40 @@ export interface ConsultaListaRow {
     fecha_actualizacion: Date;
     fecha_cierre: Date | null;
     sistema_externo_id: string | null;
+    // solo la trae el detalle (buscarConsultaPorId); en el listado no viene
+    datos_sistema_cache?: unknown;
     guest_nombre: string | null;
     guest_email: string | null;
     guest_telefono: string | null;
     derivada_a_ventas: boolean | null;
 }
+
+// lo que se lee de una consulta, igual en el listado y en el detalle.
+// el tipo no es una columna: si existe la fila en consultas_tecnicas es tecnica, si no es comercial
+const COLUMNAS_CONSULTA =
+    'SELECT c.id,' +
+    " CASE WHEN ct.consulta_id IS NOT NULL THEN 'tecnica' ELSE 'comercial' END AS tipo," +
+    ' c.cliente_id, c.empleado_id,' +
+    ' c.topico_id, t.nombre AS topico_nombre,' +
+    ' c.prioridad_id, p.nombre AS prioridad_nombre,' +
+    ' c.estado, c.descripcion, c.fue_autogestionada, c.intervencion_ia, c.veces_reabierta,' +
+    ' c.calificacion_atencion, c.fecha_creacion, c.fecha_actualizacion, c.fecha_cierre,' +
+    ' ct.sistema_externo_id,' +
+    ' cc.guest_nombre, cc.guest_email, cc.guest_telefono, cc.derivada_a_ventas';
+
+const TABLAS_CONSULTA =
+    ' FROM consultas c' +
+    ' JOIN topicos t ON t.id = c.topico_id' +
+    ' JOIN prioridades p ON p.id = c.prioridad_id' +
+    ' LEFT JOIN consultas_tecnicas ct ON ct.consulta_id = c.id' +
+    ' LEFT JOIN consultas_comerciales cc ON cc.consulta_id = c.id ';
+
+// oneOrNone: devuelve la consulta, o null si no existe una con ese id
+export const buscarConsultaPorId = (id: number) => {
+    // el detalle agrega la foto del sistema, que el listado deja afuera
+    const sql = COLUMNAS_CONSULTA + ', ct.datos_sistema_cache' + TABLAS_CONSULTA + 'WHERE c.id = $1';
+    return db.oneOrNone<ConsultaListaRow>(sql, [id]);
+};
 
 export const listarConsultas = async (q: ListarConsultasQuery, offset: number) => {
     /*  cada filtro que el cliente manda agrega una condicion al WHERE.
@@ -121,24 +150,10 @@ export const listarConsultas = async (q: ListarConsultasQuery, offset: number) =
     }
 
     //las mismas tablas y el mismo filtro sirven para traer las filas y para contarlas
-    const desde =
-        ' FROM consultas c' +
-        ' JOIN topicos t ON t.id = c.topico_id' +
-        ' JOIN prioridades p ON p.id = c.prioridad_id' +
-        ' LEFT JOIN consultas_tecnicas ct ON ct.consulta_id = c.id' +
-        ' LEFT JOIN consultas_comerciales cc ON cc.consulta_id = c.id ' +
-        where;
+    const desde = TABLAS_CONSULTA + where;
 
     const sqlFilas =
-        'SELECT c.id,' +
-        " CASE WHEN ct.consulta_id IS NOT NULL THEN 'tecnica' ELSE 'comercial' END AS tipo," +
-        ' c.cliente_id, c.empleado_id,' +
-        ' c.topico_id, t.nombre AS topico_nombre,' +
-        ' c.prioridad_id, p.nombre AS prioridad_nombre,' +
-        ' c.estado, c.descripcion, c.fue_autogestionada, c.intervencion_ia, c.veces_reabierta,' +
-        ' c.calificacion_atencion, c.fecha_creacion, c.fecha_actualizacion, c.fecha_cierre,' +
-        ' ct.sistema_externo_id,' +
-        ' cc.guest_nombre, cc.guest_email, cc.guest_telefono, cc.derivada_a_ventas' +
+        COLUMNAS_CONSULTA +
         desde +
         ' ORDER BY ' + orden +
         ' LIMIT $<limit> OFFSET $<offset>';
@@ -163,3 +178,4 @@ export const listarConsultas = async (q: ListarConsultasQuery, offset: number) =
 
     return { filas, total };
 };
+

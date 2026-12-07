@@ -39,4 +39,11 @@ export const listarConsultasSchema = z.object({
     }),
 });
 
+// rutas que llevan solo el id de la consulta: /consultas/:consulta_id
+export const consultaIdSchema = z.object({
+    params: z.object({
+        consulta_id: z.coerce.number().int().positive(),
+    }),
+});
+
 export type ListarConsultasQuery = z.infer<typeof listarConsultasSchema>['query'];
