@@ -45,6 +45,26 @@ export const cambiarPrioridad = async (req: Request, res: Response) => {
     sendSuccess(res, consulta);
 };
 
+export const solicitarTecnico = async (req: Request, res: Response) => {
+    const consulta = await service.solicitarTecnico(idDeLaUrl(req));
+    sendSuccess(res, consulta);
+};
+
+export const reabrir = async (req: Request, res: Response) => {
+    const consulta = await service.reabrirConsulta(idDeLaUrl(req));
+    sendSuccess(res, consulta);
+};
+
+export const cerrar = async (req: Request, res: Response) => {
+    const consulta = await service.cerrarConsulta(idDeLaUrl(req), req.body);
+    sendSuccess(res, consulta);
+};
+
+export const calificar = async (req: Request, res: Response) => {
+    const consulta = await service.calificarConsulta(idDeLaUrl(req), req.body);
+    sendSuccess(res, consulta);
+};
+
 export const listarReasignaciones = async (req: Request, res: Response) => {
     const reasignaciones = await service.listarReasignaciones(idDeLaUrl(req));
     sendSuccess(res, reasignaciones);

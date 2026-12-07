@@ -412,6 +412,154 @@
         }
       }
     },
+    "/consultas/{consulta_id}/solicitar-tecnico": {
+      "post": {
+        "tags": [
+          "Consultas"
+        ],
+        "summary": "El cliente pide un tecnico. Todavia no asigna: la consulta queda en espera",
+        "description": "",
+        "parameters": [
+          {
+            "name": "consulta_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consulta (empleado_id sigue en null)"
+          },
+          "409": {
+            "description": "Cerrada o ya tiene empleado"
+          }
+        }
+      }
+    },
+    "/consultas/{consulta_id}/reabrir": {
+      "post": {
+        "tags": [
+          "Consultas"
+        ],
+        "summary": "Reabre una consulta cerrada (suma una reapertura)",
+        "description": "",
+        "parameters": [
+          {
+            "name": "consulta_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consulta abierta de nuevo"
+          },
+          "409": {
+            "description": "La consulta no esta cerrada"
+          }
+        }
+      }
+    },
+    "/consultas/{consulta_id}/cerrar": {
+      "post": {
+        "tags": [
+          "Consultas"
+        ],
+        "summary": "Cierra la consulta (cliente dueño, empleado asignado o REASIGNAR_CONSULTAS). El comentario de la calificacion todavia no se guarda",
+        "description": "",
+        "parameters": [
+          {
+            "name": "consulta_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consulta cerrada"
+          },
+          "409": {
+            "description": "Ya esta cerrada"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "calificacion_atencion": {
+                    "type": "integer",
+                    "example": 5
+                  },
+                  "comentario_calificacion": {
+                    "type": "string",
+                    "example": "Muy buena atención"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/consultas/{consulta_id}/calificar": {
+      "post": {
+        "tags": [
+          "Consultas"
+        ],
+        "summary": "Califica una consulta ya cerrada",
+        "description": "",
+        "parameters": [
+          {
+            "name": "consulta_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consulta con su calificacion"
+          },
+          "409": {
+            "description": "No esta cerrada o ya tiene calificacion"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "calificacion_atencion": {
+                    "type": "integer",
+                    "example": 5
+                  },
+                  "comentario_calificacion": {
+                    "type": "string",
+                    "example": "Muy buena atención"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/topicos/": {
       "get": {
         "tags": [

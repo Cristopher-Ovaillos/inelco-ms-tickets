@@ -3,11 +3,11 @@ import { asyncHandler } from '../../core/utils/asyncHandler.ts';
 import { validateRequest } from '../../core/middlewares/validateRequest.ts';
 import {
     crearConsultaTecnicaSchema, listarConsultasSchema, consultaIdSchema,
-    asignarEmpleadoSchema, cambiarEstadoSchema, cambiarPrioridadSchema,
+    asignarEmpleadoSchema, cambiarEstadoSchema, cambiarPrioridadSchema, cerrarConsultaSchema, calificarConsultaSchema,
 } from './consulta.schema.ts';
 import {
     crearTecnica, listar, detalle, listarSoluciones, asignarEmpleado, cambiarEstado, cambiarPrioridad,
-    listarReasignaciones,
+    solicitarTecnico, reabrir, cerrar, calificar, listarReasignaciones,
 } from './consulta.controller.ts';
 
 const router = Router();
@@ -131,5 +131,57 @@ router.put(
         return cambiarPrioridad(req, res);
     }),
 );
+
+router.post('/:consulta_id/solicitar-tecnico', validateRequest(consultaIdSchema), asyncHandler(async (req, res) => {
+    // #swagger.tags = ['Consultas']
+    // #swagger.summary = 'El cliente pide un tecnico. Todavia no asigna: la consulta queda en espera'
+    // #swagger.responses[200] = { description: 'Consulta (empleado_id sigue en null)' }
+    // #swagger.responses[409] = { description: 'Cerrada o ya tiene empleado' }
+    return solicitarTecnico(req, res);
+}));
+
+router.post('/:consulta_id/reabrir', validateRequest(consultaIdSchema), asyncHandler(async (req, res) => {
+    // #swagger.tags = ['Consultas']
+    // #swagger.summary = 'Reabre una consulta cerrada (suma una reapertura)'
+    // #swagger.responses[200] = { description: 'Consulta abierta de nuevo' }
+    // #swagger.responses[409] = { description: 'La consulta no esta cerrada' }
+    return reabrir(req, res);
+}));
+
+router.post('/:consulta_id/cerrar', validateRequest(cerrarConsultaSchema), asyncHandler(async (req, res) => {
+    // #swagger.tags = ['Consultas']
+    // #swagger.summary = 'Cierra la consulta (cliente dueño, empleado asignado o REASIGNAR_CONSULTAS). El comentario de la calificacion todavia no se guarda'
+    /* #swagger.requestBody = {
+        required: false,
+        content: { 'application/json': { schema: {
+            type: 'object',
+            properties: {
+                calificacion_atencion: { type: 'integer', example: 5 },
+                comentario_calificacion: { type: 'string', example: 'Muy buena atención' }
+            }
+        } } }
+    } */
+    // #swagger.responses[200] = { description: 'Consulta cerrada' }
+    // #swagger.responses[409] = { description: 'Ya esta cerrada' }
+    return cerrar(req, res);
+}));
+
+router.post('/:consulta_id/calificar', validateRequest(calificarConsultaSchema), asyncHandler(async (req, res) => {
+    // #swagger.tags = ['Consultas']
+    // #swagger.summary = 'Califica una consulta ya cerrada'
+    /* #swagger.requestBody = {
+        required: true,
+        content: { 'application/json': { schema: {
+            type: 'object',
+            properties: {
+                calificacion_atencion: { type: 'integer', example: 5 },
+                comentario_calificacion: { type: 'string', example: 'Muy buena atención' }
+            }
+        } } }
+    } */
+    // #swagger.responses[200] = { description: 'Consulta con su calificacion' }
+    // #swagger.responses[409] = { description: 'No esta cerrada o ya tiene calificacion' }
+    return calificar(req, res);
+}));
 
 export default router;

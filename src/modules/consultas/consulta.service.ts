@@ -3,6 +3,8 @@ import {
     type CrearConsultaTecnicaDto,
     type ListarConsultasQuery,
     type AsignarEmpleadoBody,
+    type CerrarConsultaBody,
+    type CalificarConsultaBody,
 } from './consulta.schema.ts';
 import * as repository from './consulta.repository.ts';
 import { obtenerClima } from './clima.client.ts';
@@ -123,6 +125,61 @@ export const asignarEmpleado = async (id: number, body: AsignarEmpleadoBody) => 
         // entre la lectura y el UPDATE otro cambio el empleado
         throw new AppError('La consulta cambió de empleado mientras se asignaba, probá de nuevo', 409, true);
     }
+    return recargarConsulta(id);
+};
+
+/*  todavia no asigna a nadie: elegir un tecnico disponible necesita datos del servicio de users
+    (empleados y estado de empleo). hasta entonces la consulta queda en espera, que es una
+    respuesta valida */
+export const solicitarTecnico = async (id: number) => {
+    const consulta = await obtenerConsultaExistente(id);
+    if (consulta.estado === 'cerrada') {
+        throw new AppError('La consulta está cerrada', 409, true);
+    }
+    if (consulta.empleado_id !== null) {
+        throw new AppError('La consulta ya tiene un empleado asignado', 409, true);
+    }
+    return toConsultaListaDto(consulta);
+};
+
+export const reabrirConsulta = async (id: number) => {
+    const consulta = await obtenerConsultaExistente(id);
+    if (consulta.estado !== 'cerrada') {
+        throw new AppError('La consulta no está cerrada', 409, true);
+    }
+    await repository.reabrirConsulta(id);
+    return recargarConsulta(id);
+};
+
+/*  comentario_calificacion se valida pero no se guarda: la tabla consultas no tiene esa columna
+    y por ahora no se modifica el SQL */
+export const cerrarConsulta = async (id: number, body: CerrarConsultaBody) => {
+    const consulta = await obtenerConsultaExistente(id);
+
+    if (consulta.estado === 'cerrada') {
+        throw new AppError('La consulta ya está cerrada', 409, true);
+    }
+
+    // cerrada sin empleado asignado = se resolvio sola, sin que intervenga una persona
+    const fueAutogestionada = consulta.empleado_id === null;
+    let calificacion: number | null = null;
+    if (body.calificacion_atencion !== undefined) {
+        calificacion = body.calificacion_atencion;
+    }
+
+    await repository.cerrarConsulta(id, fueAutogestionada, calificacion);
+    return recargarConsulta(id);
+};
+
+export const calificarConsulta = async (id: number, body: CalificarConsultaBody) => {
+    const consulta = await obtenerConsultaExistente(id);
+    if (consulta.estado !== 'cerrada') {
+        throw new AppError('La consulta no está cerrada', 409, true);
+    }
+    if (consulta.calificacion_atencion !== null) {
+        throw new AppError('La consulta ya tiene calificación', 409, true);
+    }
+    await repository.guardarCalificacion(id, body.calificacion_atencion);
     return recargarConsulta(id);
 };
 

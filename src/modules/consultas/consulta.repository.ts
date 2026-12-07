@@ -196,6 +196,32 @@ export const actualizarEstado = (id: number, estado: string) => {
     return db.oneOrNone<{ id: number }>(sql, [estado, id]);
 };
 
+// vuelve a abierta, suma una reapertura y borra la fecha de cierre
+export const reabrirConsulta = (id: number) => {
+    const sql =
+        "UPDATE consultas SET estado = 'abierta', veces_reabierta = veces_reabierta + 1," +
+        ' fecha_cierre = NULL, fecha_actualizacion = CURRENT_TIMESTAMP' +
+        ' WHERE id = $1 RETURNING id';
+    return db.oneOrNone<{ id: number }>(sql, [id]);
+};
+
+// calificacion puede ser null: si no se manda, no se toca la que ya hubiera
+export const cerrarConsulta = (id: number, fueAutogestionada: boolean, calificacion: number | null) => {
+    const sql =
+        "UPDATE consultas SET estado = 'cerrada', fecha_cierre = CURRENT_TIMESTAMP," +
+        ' fecha_actualizacion = CURRENT_TIMESTAMP, fue_autogestionada = $1,' +
+        ' calificacion_atencion = COALESCE($2, calificacion_atencion)' +
+        ' WHERE id = $3 RETURNING id';
+    return db.oneOrNone<{ id: number }>(sql, [fueAutogestionada, calificacion, id]);
+};
+
+export const guardarCalificacion = (id: number, calificacion: number) => {
+    const sql =
+        'UPDATE consultas SET calificacion_atencion = $1, fecha_actualizacion = CURRENT_TIMESTAMP' +
+        ' WHERE id = $2 RETURNING id';
+    return db.oneOrNone<{ id: number }>(sql, [calificacion, id]);
+};
+
 // asignar y dejar el historial tienen que pasar juntos o ninguno: por eso van en una transaccion.
 // el WHERE comprueba que el empleado actual siga siendo el que se leyo antes: si otro tomo la
 // consulta en el medio, no actualiza ninguna fila y devuelve null (el servicio responde 409)

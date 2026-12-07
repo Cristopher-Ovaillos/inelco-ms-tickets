@@ -70,4 +70,23 @@ export const cambiarPrioridadSchema = z.object({
     body: z.object({ prioridad_id: z.number('prioridad_id debe ser un número').int().positive() }),
 });
 
+// el cuerpo es opcional: un empleado cierra sin mandar nada, un cliente puede calificar al cerrar
+export const cerrarConsultaSchema = z.object({
+    params: z.object({ consulta_id: consultaId }),
+    body: z.object({
+        calificacion_atencion: z.number().int().min(1).max(5).optional(),
+        comentario_calificacion: z.string().trim().max(500).optional(),
+    }).default({}),
+});
+
+export const calificarConsultaSchema = z.object({
+    params: z.object({ consulta_id: consultaId }),
+    body: z.object({
+        calificacion_atencion: z.number('La calificación debe ser un número').int().min(1).max(5),
+        comentario_calificacion: z.string().trim().max(500).optional(),
+    }),
+});
+
 export type AsignarEmpleadoBody = z.infer<typeof asignarEmpleadoSchema>['body'];
+export type CerrarConsultaBody = z.infer<typeof cerrarConsultaSchema>['body'];
+export type CalificarConsultaBody = z.infer<typeof calificarConsultaSchema>['body'];
