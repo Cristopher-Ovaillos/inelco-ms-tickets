@@ -7,7 +7,7 @@
   },
   "servers": [
     {
-      "url": "http://localhost:3003/api"
+      "url": "http://localhost:3002/api"
     }
   ],
   "paths": {
@@ -83,6 +83,34 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/topicos/": {
+      "get": {
+        "tags": [
+          "Catálogos"
+        ],
+        "summary": "Lista las prioridades, ordenadas por id",
+        "description": "",
+        "responses": {
+          "200": {
+            "description": "Lista de prioridades"
+          }
+        }
+      }
+    },
+    "/prioridades/": {
+      "get": {
+        "tags": [
+          "Catálogos"
+        ],
+        "summary": "Lista las prioridades, ordenadas por id",
+        "description": "",
+        "responses": {
+          "200": {
+            "description": "Lista de prioridades"
           }
         }
       }
