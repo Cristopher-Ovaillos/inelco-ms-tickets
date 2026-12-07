@@ -204,6 +204,83 @@
             "description": "Lista de prioridades"
           }
         }
+      },
+      "post": {
+        "tags": [
+          "Catálogos"
+        ],
+        "summary": "Crea una prioridad",
+        "description": "",
+        "responses": {
+          "201": {
+            "description": "Prioridad creada"
+          },
+          "409": {
+            "description": "Ya existe una prioridad con ese nombre"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "nombre": {
+                    "type": "string",
+                    "example": "Crítica"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/topicos/{prioridad_id}": {
+      "put": {
+        "tags": [
+          "Catálogos"
+        ],
+        "summary": "Cambia el nombre de una prioridad",
+        "description": "",
+        "parameters": [
+          {
+            "name": "prioridad_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Prioridad actualizada"
+          },
+          "404": {
+            "description": "No existe esa prioridad"
+          },
+          "409": {
+            "description": "Ya existe una prioridad con ese nombre"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "nombre": {
+                    "type": "string",
+                    "example": "Crítica"
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/prioridades/": {
@@ -216,6 +293,83 @@
         "responses": {
           "200": {
             "description": "Lista de prioridades"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Catálogos"
+        ],
+        "summary": "Crea una prioridad",
+        "description": "",
+        "responses": {
+          "201": {
+            "description": "Prioridad creada"
+          },
+          "409": {
+            "description": "Ya existe una prioridad con ese nombre"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "nombre": {
+                    "type": "string",
+                    "example": "Crítica"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/prioridades/{prioridad_id}": {
+      "put": {
+        "tags": [
+          "Catálogos"
+        ],
+        "summary": "Cambia el nombre de una prioridad",
+        "description": "",
+        "parameters": [
+          {
+            "name": "prioridad_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Prioridad actualizada"
+          },
+          "404": {
+            "description": "No existe esa prioridad"
+          },
+          "409": {
+            "description": "Ya existe una prioridad con ese nombre"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "nombre": {
+                    "type": "string",
+                    "example": "Crítica"
+                  }
+                }
+              }
+            }
           }
         }
       }
