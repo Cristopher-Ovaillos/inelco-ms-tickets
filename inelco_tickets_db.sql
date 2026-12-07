@@ -38,16 +38,23 @@ END $$;
 
 
 -- catalogos
+CREATE TABLE IF NOT EXISTS prioridades (
+    id SERIAL PRIMARY KEY,
+    nombre VARCHAR(50) NOT NULL UNIQUE
+);
+
+/*
+  prioridad_id es la prioridad que se sugiere al abrir una consulta de este topico.
+  especialidad_id no lleva fk: las especialidades viven en la base de users.
+  null en especialidad_id significa que el topico es comercial.
+*/
 CREATE TABLE IF NOT EXISTS topicos (
     id SERIAL PRIMARY KEY,
     nombre VARCHAR(100) NOT NULL UNIQUE,
     descripcion TEXT,
+    prioridad_id INTEGER NOT NULL REFERENCES prioridades(id),
+    especialidad_id INTEGER NULL,
     activo BOOLEAN NOT NULL DEFAULT TRUE
-);
-
-CREATE TABLE IF NOT EXISTS prioridades (
-    id SERIAL PRIMARY KEY,
-    nombre VARCHAR(50) NOT NULL UNIQUE
 );
 
 
@@ -73,6 +80,8 @@ CREATE TABLE IF NOT EXISTS consultas (
     intervencion_ia BOOLEAN NOT NULL DEFAULT FALSE,
     veces_reabierta INTEGER NOT NULL DEFAULT 0,
     calificacion_atencion INTEGER NULL CHECK (calificacion_atencion BETWEEN 1 AND 5),
+    comentario_calificacion TEXT NULL,
+    es_frecuente BOOLEAN NOT NULL DEFAULT FALSE,
     fecha_creacion TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     fecha_actualizacion TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     fecha_cierre TIMESTAMPTZ NULL
@@ -151,6 +160,8 @@ CREATE TABLE IF NOT EXISTS reasignaciones_tecnico (
 
   solo los catalogos. los topicos son de ejemplo, ajustarlos a lo que realmente
   atiende inelco.
+
+  los numeros de especialidad son los de los datos iniciales de users (1 Incendio, 2 CCTV).
 */
 INSERT INTO prioridades (nombre) VALUES
     ('Baja'),
@@ -159,10 +170,15 @@ INSERT INTO prioridades (nombre) VALUES
     ('Urgente')
 ON CONFLICT (nombre) DO NOTHING;
 
-INSERT INTO topicos (nombre, descripcion) VALUES
-    ('Falla de equipo', 'el equipo no funciona o funciona mal'),
-    ('Software', 'errores, configuracion o actualizacion del sistema'),
-    ('Red y conectividad', 'problemas de conexion con el equipo o el servidor'),
-    ('Presupuesto y ventas', 'cotizaciones y consultas comerciales'),
-    ('Otros', 'cualquier consulta que no entre en las anteriores')
+INSERT INTO topicos (nombre, descripcion, prioridad_id, especialidad_id) VALUES
+    ('Falla de equipo', 'el equipo no funciona o funciona mal',
+        (SELECT id FROM prioridades WHERE nombre = 'Alta'), 1),
+    ('Software', 'errores, configuracion o actualizacion del sistema',
+        (SELECT id FROM prioridades WHERE nombre = 'Media'), 1),
+    ('Red y conectividad', 'problemas de conexion con el equipo o el servidor',
+        (SELECT id FROM prioridades WHERE nombre = 'Media'), 2),
+    ('Presupuesto y ventas', 'cotizaciones y consultas comerciales',
+        (SELECT id FROM prioridades WHERE nombre = 'Baja'), NULL),
+    ('Otros', 'cualquier consulta que no entre en las anteriores',
+        (SELECT id FROM prioridades WHERE nombre = 'Baja'), NULL)
 ON CONFLICT (nombre) DO NOTHING;
