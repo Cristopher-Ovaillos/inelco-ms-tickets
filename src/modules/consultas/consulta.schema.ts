@@ -87,6 +87,11 @@ export const calificarConsultaSchema = z.object({
     }),
 });
 
+export const marcarFrecuenteSchema = z.object({
+    params: z.object({ consulta_id: consultaId }),
+    body: z.object({ es_frecuente: z.boolean('es_frecuente debe ser true o false') }),
+});
+
 export type AsignarEmpleadoBody = z.infer<typeof asignarEmpleadoSchema>['body'];
 export type CerrarConsultaBody = z.infer<typeof cerrarConsultaSchema>['body'];
 export type CalificarConsultaBody = z.infer<typeof calificarConsultaSchema>['body'];

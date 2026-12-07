@@ -471,7 +471,7 @@
         "tags": [
           "Consultas"
         ],
-        "summary": "Cierra la consulta (cliente dueño, empleado asignado o REASIGNAR_CONSULTAS). El comentario de la calificacion todavia no se guarda",
+        "summary": "Cierra la consulta, con calificacion y comentario opcionales",
         "description": "",
         "parameters": [
           {
@@ -552,6 +552,49 @@
                   "comentario_calificacion": {
                     "type": "string",
                     "example": "Muy buena atención"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/consultas/{consulta_id}/marcar-frecuente": {
+      "patch": {
+        "tags": [
+          "Consultas"
+        ],
+        "summary": "Marca o desmarca una consulta como frecuente",
+        "description": "",
+        "parameters": [
+          {
+            "name": "consulta_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consulta actualizada"
+          },
+          "404": {
+            "description": "La consulta no existe"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "es_frecuente": {
+                    "type": "boolean",
+                    "example": true
                   }
                 }
               }

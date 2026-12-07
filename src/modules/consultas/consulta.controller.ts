@@ -65,6 +65,11 @@ export const calificar = async (req: Request, res: Response) => {
     sendSuccess(res, consulta);
 };
 
+export const marcarFrecuente = async (req: Request, res: Response) => {
+    const consulta = await service.marcarFrecuente(idDeLaUrl(req), req.body.es_frecuente);
+    sendSuccess(res, consulta);
+};
+
 export const listarReasignaciones = async (req: Request, res: Response) => {
     const reasignaciones = await service.listarReasignaciones(idDeLaUrl(req));
     sendSuccess(res, reasignaciones);

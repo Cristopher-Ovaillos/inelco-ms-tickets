@@ -151,8 +151,6 @@ export const reabrirConsulta = async (id: number) => {
     return recargarConsulta(id);
 };
 
-/*  comentario_calificacion se valida pero no se guarda: la tabla consultas no tiene esa columna
-    y por ahora no se modifica el SQL */
 export const cerrarConsulta = async (id: number, body: CerrarConsultaBody) => {
     const consulta = await obtenerConsultaExistente(id);
 
@@ -167,7 +165,12 @@ export const cerrarConsulta = async (id: number, body: CerrarConsultaBody) => {
         calificacion = body.calificacion_atencion;
     }
 
-    await repository.cerrarConsulta(id, fueAutogestionada, calificacion);
+    let comentario: string | null = null;
+    if (body.comentario_calificacion) {
+        comentario = body.comentario_calificacion;
+    }
+
+    await repository.cerrarConsulta(id, fueAutogestionada, calificacion, comentario);
     return recargarConsulta(id);
 };
 
@@ -179,7 +182,20 @@ export const calificarConsulta = async (id: number, body: CalificarConsultaBody)
     if (consulta.calificacion_atencion !== null) {
         throw new AppError('La consulta ya tiene calificación', 409, true);
     }
-    await repository.guardarCalificacion(id, body.calificacion_atencion);
+    let comentario: string | null = null;
+    if (body.comentario_calificacion) {
+        comentario = body.comentario_calificacion;
+    }
+    await repository.guardarCalificacion(id, body.calificacion_atencion, comentario);
+    return recargarConsulta(id);
+};
+
+// solo comprueba que la consulta exista
+export const marcarFrecuente = async (id: number, esFrecuente: boolean) => {
+    const actualizada = await repository.actualizarFrecuente(id, esFrecuente);
+    if (!actualizada) {
+        throw new AppError('Consulta no encontrada', 404, true);
+    }
     return recargarConsulta(id);
 };
 

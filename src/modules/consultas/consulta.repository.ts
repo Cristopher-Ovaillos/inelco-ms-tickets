@@ -45,6 +45,7 @@ export interface ConsultaListaRow {
     empleado_id: string | null;
     topico_id: number;
     topico_nombre: string;
+    especialidad_id: number | null;
     prioridad_id: number;
     prioridad_nombre: string;
     estado: string;
@@ -52,7 +53,9 @@ export interface ConsultaListaRow {
     fue_autogestionada: boolean;
     intervencion_ia: boolean;
     veces_reabierta: number;
+    es_frecuente: boolean;
     calificacion_atencion: number | null;
+    comentario_calificacion: string | null;
     fecha_creacion: Date;
     fecha_actualizacion: Date;
     fecha_cierre: Date | null;
@@ -71,10 +74,11 @@ const COLUMNAS_CONSULTA =
     'SELECT c.id,' +
     " CASE WHEN ct.consulta_id IS NOT NULL THEN 'tecnica' ELSE 'comercial' END AS tipo," +
     ' c.cliente_id, c.empleado_id,' +
-    ' c.topico_id, t.nombre AS topico_nombre,' +
+    ' c.topico_id, t.nombre AS topico_nombre, t.especialidad_id,' +
     ' c.prioridad_id, p.nombre AS prioridad_nombre,' +
     ' c.estado, c.descripcion, c.fue_autogestionada, c.intervencion_ia, c.veces_reabierta,' +
-    ' c.calificacion_atencion, c.fecha_creacion, c.fecha_actualizacion, c.fecha_cierre,' +
+    ' c.es_frecuente, c.calificacion_atencion, c.comentario_calificacion,' +
+    ' c.fecha_creacion, c.fecha_actualizacion, c.fecha_cierre,' +
     ' ct.sistema_externo_id,' +
     ' cc.guest_nombre, cc.guest_email, cc.guest_telefono, cc.derivada_a_ventas';
 
@@ -205,21 +209,35 @@ export const reabrirConsulta = (id: number) => {
     return db.oneOrNone<{ id: number }>(sql, [id]);
 };
 
-// calificacion puede ser null: si no se manda, no se toca la que ya hubiera
-export const cerrarConsulta = (id: number, fueAutogestionada: boolean, calificacion: number | null) => {
+// calificacion y comentario pueden ser null: si no se mandan, no se toca lo que ya hubiera
+export const cerrarConsulta = (
+    id: number,
+    fueAutogestionada: boolean,
+    calificacion: number | null,
+    comentario: string | null,
+) => {
     const sql =
         "UPDATE consultas SET estado = 'cerrada', fecha_cierre = CURRENT_TIMESTAMP," +
         ' fecha_actualizacion = CURRENT_TIMESTAMP, fue_autogestionada = $1,' +
-        ' calificacion_atencion = COALESCE($2, calificacion_atencion)' +
-        ' WHERE id = $3 RETURNING id';
-    return db.oneOrNone<{ id: number }>(sql, [fueAutogestionada, calificacion, id]);
+        ' calificacion_atencion = COALESCE($2, calificacion_atencion),' +
+        ' comentario_calificacion = COALESCE($3, comentario_calificacion)' +
+        ' WHERE id = $4 RETURNING id';
+    return db.oneOrNone<{ id: number }>(sql, [fueAutogestionada, calificacion, comentario, id]);
 };
 
-export const guardarCalificacion = (id: number, calificacion: number) => {
+export const guardarCalificacion = (id: number, calificacion: number, comentario: string | null) => {
     const sql =
-        'UPDATE consultas SET calificacion_atencion = $1, fecha_actualizacion = CURRENT_TIMESTAMP' +
+        'UPDATE consultas SET calificacion_atencion = $1, comentario_calificacion = $2,' +
+        ' fecha_actualizacion = CURRENT_TIMESTAMP' +
+        ' WHERE id = $3 RETURNING id';
+    return db.oneOrNone<{ id: number }>(sql, [calificacion, comentario, id]);
+};
+
+export const actualizarFrecuente = (id: number, esFrecuente: boolean) => {
+    const sql =
+        'UPDATE consultas SET es_frecuente = $1, fecha_actualizacion = CURRENT_TIMESTAMP' +
         ' WHERE id = $2 RETURNING id';
-    return db.oneOrNone<{ id: number }>(sql, [calificacion, id]);
+    return db.oneOrNone<{ id: number }>(sql, [esFrecuente, id]);
 };
 
 // asignar y dejar el historial tienen que pasar juntos o ninguno: por eso van en una transaccion.

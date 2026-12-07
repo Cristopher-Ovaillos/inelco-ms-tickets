@@ -4,10 +4,11 @@ import { validateRequest } from '../../core/middlewares/validateRequest.ts';
 import {
     crearConsultaTecnicaSchema, listarConsultasSchema, consultaIdSchema,
     asignarEmpleadoSchema, cambiarEstadoSchema, cambiarPrioridadSchema, cerrarConsultaSchema, calificarConsultaSchema,
+    marcarFrecuenteSchema,
 } from './consulta.schema.ts';
 import {
     crearTecnica, listar, detalle, listarSoluciones, asignarEmpleado, cambiarEstado, cambiarPrioridad,
-    solicitarTecnico, reabrir, cerrar, calificar, listarReasignaciones,
+    solicitarTecnico, reabrir, cerrar, calificar, listarReasignaciones, marcarFrecuente,
 } from './consulta.controller.ts';
 
 const router = Router();
@@ -150,7 +151,7 @@ router.post('/:consulta_id/reabrir', validateRequest(consultaIdSchema), asyncHan
 
 router.post('/:consulta_id/cerrar', validateRequest(cerrarConsultaSchema), asyncHandler(async (req, res) => {
     // #swagger.tags = ['Consultas']
-    // #swagger.summary = 'Cierra la consulta (cliente dueño, empleado asignado o REASIGNAR_CONSULTAS). El comentario de la calificacion todavia no se guarda'
+    // #swagger.summary = 'Cierra la consulta, con calificacion y comentario opcionales'
     /* #swagger.requestBody = {
         required: false,
         content: { 'application/json': { schema: {
@@ -183,5 +184,24 @@ router.post('/:consulta_id/calificar', validateRequest(calificarConsultaSchema),
     // #swagger.responses[409] = { description: 'No esta cerrada o ya tiene calificacion' }
     return calificar(req, res);
 }));
+
+router.patch(
+    '/:consulta_id/marcar-frecuente',
+    validateRequest(marcarFrecuenteSchema),
+    asyncHandler(async (req, res) => {
+        // #swagger.tags = ['Consultas']
+        // #swagger.summary = 'Marca o desmarca una consulta como frecuente'
+        /* #swagger.requestBody = {
+            required: true,
+            content: { 'application/json': { schema: {
+                type: 'object',
+                properties: { es_frecuente: { type: 'boolean', example: true } }
+            } } }
+        } */
+        // #swagger.responses[200] = { description: 'Consulta actualizada' }
+        // #swagger.responses[404] = { description: 'La consulta no existe' }
+        return marcarFrecuente(req, res);
+    }),
+);
 
 export default router;
