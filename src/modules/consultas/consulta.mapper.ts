@@ -1,4 +1,4 @@
-import { type ConsultaRow, type ConsultaTecnicaRow } from './consulta.repository.ts';
+import { type ConsultaRow, type ConsultaTecnicaRow, type ConsultaListaRow } from './consulta.repository.ts';
 
 export const toConsultaTecnicaDto = (consulta: ConsultaRow, tecnica: ConsultaTecnicaRow) => ({
     id: consulta.id,
@@ -12,3 +12,38 @@ export const toConsultaTecnicaDto = (consulta: ConsultaRow, tecnica: ConsultaTec
     sistema_externo_id: tecnica.sistema_externo_id,
     datos_sistema_cache: tecnica.datos_sistema_cache,
 });
+
+export const toConsultaListaDto = (fila: ConsultaListaRow) => {
+    // una consulta abierta todavia no tiene fecha de cierre
+    let fechaCierre: string | null = null;
+    if (fila.fecha_cierre) {
+        fechaCierre = fila.fecha_cierre.toISOString();
+    }
+
+    return {
+        id: fila.id,
+        tipo: fila.tipo,
+        cliente_id: fila.cliente_id,
+        empleado_id: fila.empleado_id,
+        topico_id: fila.topico_id,
+        topico_nombre: fila.topico_nombre,
+        prioridad_id: fila.prioridad_id,
+        prioridad_nombre: fila.prioridad_nombre,
+        estado: fila.estado,
+        descripcion: fila.descripcion,
+        fue_autogestionada: fila.fue_autogestionada,
+        intervencion_ia: fila.intervencion_ia,
+        veces_reabierta: fila.veces_reabierta,
+        calificacion_atencion: fila.calificacion_atencion,
+        fecha_creacion: fila.fecha_creacion.toISOString(),
+        fecha_actualizacion: fila.fecha_actualizacion.toISOString(),
+        fecha_cierre: fechaCierre,
+        sistema_externo_id: fila.sistema_externo_id,
+        //el contrato lo deja en null en los listados para no cargarlos
+        datos_sistema_cache: null,
+        guest_nombre: fila.guest_nombre,
+        guest_email: fila.guest_email,
+        guest_telefono: fila.guest_telefono,
+        derivada_a_ventas: fila.derivada_a_ventas,
+    };
+};

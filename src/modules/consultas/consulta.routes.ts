@@ -1,8 +1,8 @@
 import { Router } from 'express';
 import { asyncHandler } from '../../core/utils/asyncHandler.ts';
 import { validateRequest } from '../../core/middlewares/validateRequest.ts';
-import { crearConsultaTecnicaSchema } from './consulta.schema.ts';
-import { crearTecnica } from './consulta.controller.ts';
+import { crearConsultaTecnicaSchema, listarConsultasSchema } from './consulta.schema.ts';
+import { crearTecnica, listar } from './consulta.controller.ts';
 
 const router = Router();
 
@@ -28,6 +28,24 @@ router.post('/tecnicas', validateRequest(crearConsultaTecnicaSchema), asyncHandl
     // #swagger.responses[201] = { description: 'Consulta creada' }
     // #swagger.responses[400] = { description: 'Datos inválidos o tópico/prioridad inexistente' }
     return crearTecnica(req, res);
+}));
+
+router.get('/', validateRequest(listarConsultasSchema), asyncHandler(async (req, res) => {
+    // #swagger.tags = ['Consultas']
+    // #swagger.summary = 'Lista consultas paginadas con filtros (sin login todavia: sin filtro por usuario)'
+    // #swagger.parameters['page'] = { in: 'query', type: 'integer', description: 'Página, desde 0' }
+    // #swagger.parameters['limit'] = { in: 'query', type: 'integer', description: 'Por página, máximo 100' }
+    // #swagger.parameters['estado'] = { in: 'query', type: 'string', description: 'Uno o varios separados por coma: abierta,en_progreso,cerrada' }
+    // #swagger.parameters['tipo'] = { in: 'query', type: 'string', enum: ['tecnica', 'comercial'] }
+    // #swagger.parameters['prioridad_id'] = { in: 'query', type: 'integer' }
+    // #swagger.parameters['topico_id'] = { in: 'query', type: 'integer' }
+    // #swagger.parameters['cliente_id'] = { in: 'query', type: 'string', description: 'UUID' }
+    // #swagger.parameters['empleado_id'] = { in: 'query', type: 'string', description: 'UUID, o null para las sin asignar' }
+    // #swagger.parameters['search'] = { in: 'query', type: 'string', description: 'Texto en la descripción' }
+    // #swagger.parameters['orden'] = { in: 'query', type: 'string', enum: ['-fecha_creacion', 'fecha_creacion', '-prioridad_id', '-fecha_cierre'] }
+    // #swagger.responses[200] = { description: 'Lista paginada de consultas' }
+    // #swagger.responses[400] = { description: 'Filtro inválido (estado, orden, uuid)' }
+    return listar(req, res);
 }));
 
 export default router;

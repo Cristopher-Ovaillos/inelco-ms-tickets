@@ -15,3 +15,28 @@ export const crearConsultaTecnicaSchema = z.object({
 });
 
 export type CrearConsultaTecnicaDto = z.infer<typeof crearConsultaTecnicaSchema>['body'];
+
+export const listarConsultasSchema = z.object({
+    query: z.object({
+        //lo que llega por la URL es texto: coerce lo convierte a numero antes de validar
+        page: z.coerce.number().int().min(0).default(0),
+        limit: z.coerce.number().int().min(1).max(100).default(20),
+        //uno o varios estados separados por coma, ej: abierta,en_progreso
+        estado: z.string().refine((texto) => {
+            const estados = texto.split(',');
+            const validos = ['abierta', 'en_progreso', 'cerrada'];
+            return estados.every((estado) => validos.includes(estado));
+        }, 'Estado inválido: abierta, en_progreso o cerrada, separados por coma').optional(),
+        tipo: z.enum(['tecnica', 'comercial']).optional(),
+        prioridad_id: z.coerce.number().int().positive().optional(),
+        topico_id: z.coerce.number().int().positive().optional(),
+        cliente_id: z.uuid('cliente_id inválido').optional(),
+        //un id de empleado, o el texto null para pedir las consultas sin asignar
+        empleado_id: z.union([z.uuid(), z.literal('null')], 'empleado_id debe ser un UUID o null').optional(),
+        search: z.string().trim().max(200).optional(),
+        //lista cerrada: este valor termina eligiendo el ORDER BY del SQL
+        orden: z.enum(['-fecha_creacion', 'fecha_creacion', '-prioridad_id', '-fecha_cierre']).default('-fecha_creacion'),
+    }),
+});
+
+export type ListarConsultasQuery = z.infer<typeof listarConsultasSchema>['query'];

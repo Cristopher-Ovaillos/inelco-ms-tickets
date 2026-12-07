@@ -87,6 +87,111 @@
         }
       }
     },
+    "/consultas/": {
+      "get": {
+        "tags": [
+          "Consultas"
+        ],
+        "summary": "Lista consultas paginadas con filtros (sin login todavia: sin filtro por usuario)",
+        "description": "",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Página, desde 0",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Por página, máximo 100",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "estado",
+            "in": "query",
+            "description": "Uno o varios separados por coma: abierta,en_progreso,cerrada",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tipo",
+            "in": "query",
+            "enum": [
+              "tecnica",
+              "comercial"
+            ],
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "prioridad_id",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "topico_id",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "cliente_id",
+            "in": "query",
+            "description": "UUID",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "empleado_id",
+            "in": "query",
+            "description": "UUID, o null para las sin asignar",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "description": "Texto en la descripción",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "orden",
+            "in": "query",
+            "enum": [
+              "-fecha_creacion",
+              "fecha_creacion",
+              "-prioridad_id",
+              "-fecha_cierre"
+            ],
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista paginada de consultas"
+          },
+          "400": {
+            "description": "Filtro inválido (estado, orden, uuid)"
+          }
+        }
+      }
+    },
     "/topicos/": {
       "get": {
         "tags": [

@@ -1,5 +1,5 @@
 import { db } from '../../config/database.ts';
-import { type CrearConsultaTecnicaDto } from './consulta.schema.ts';
+import { type CrearConsultaTecnicaDto, type ListarConsultasQuery } from './consulta.schema.ts';
 
 export interface ConsultaRow {
     id: number;
@@ -37,3 +37,129 @@ export const crearConsultaTecnica = (dto: CrearConsultaTecnicaDto, datosSistema:
 
         return { consulta, tecnica };
     });
+
+export interface ConsultaListaRow {
+    id: number;
+    tipo: 'tecnica' | 'comercial';
+    cliente_id: string | null;
+    empleado_id: string | null;
+    topico_id: number;
+    topico_nombre: string;
+    prioridad_id: number;
+    prioridad_nombre: string;
+    estado: string;
+    descripcion: string;
+    fue_autogestionada: boolean;
+    intervencion_ia: boolean;
+    veces_reabierta: number;
+    calificacion_atencion: number | null;
+    fecha_creacion: Date;
+    fecha_actualizacion: Date;
+    fecha_cierre: Date | null;
+    sistema_externo_id: string | null;
+    guest_nombre: string | null;
+    guest_email: string | null;
+    guest_telefono: string | null;
+    derivada_a_ventas: boolean | null;
+}
+
+export const listarConsultas = async (q: ListarConsultasQuery, offset: number) => {
+    /*  cada filtro que el cliente manda agrega una condicion al WHERE.
+        los valores van como parametros ($<nombre>), nunca pegados en el texto del SQL.
+        1 = 1 siempre es verdadero: sirve para que cada condicion de abajo empiece con AND
+    */
+    let where = 'WHERE 1 = 1';
+
+    if (q.estado) {
+        //el estado de la consulta tiene que estar en la lista que mando el cliente.
+        // ::enum_estado_consulta[] convierte esa lista de textos al tipo de la columna
+        where += ' AND c.estado = ANY($<estados>::enum_estado_consulta[])';
+    }
+    if (q.tipo === 'tecnica') {
+        where += ' AND ct.consulta_id IS NOT NULL';
+    }
+    if (q.tipo === 'comercial') {
+        where += ' AND cc.consulta_id IS NOT NULL';
+    }
+    if (q.prioridad_id) {
+        where += ' AND c.prioridad_id = $<prioridadId>';
+    }
+    if (q.topico_id) {
+        where += ' AND c.topico_id = $<topicoId>';
+    }
+    if (q.cliente_id) {
+        where += ' AND c.cliente_id = $<clienteId>';
+    }
+    if (q.empleado_id === 'null') {
+        where += ' AND c.empleado_id IS NULL';
+    }
+    if (q.empleado_id && q.empleado_id !== 'null') {
+        where += ' AND c.empleado_id = $<empleadoId>';
+    }
+    if (q.search) {
+        // || une textos y ILIKE ignora mayusculas: busca el texto en cualquier parte de la descripcion
+        where += " AND c.descripcion ILIKE '%' || $<search> || '%'";
+    }
+
+    // el orden no puede ir como parametro: se elige entre cuatro textos fijos escritos aca
+    let orden = 'c.fecha_creacion DESC';
+    if (q.orden === 'fecha_creacion') {
+        orden = 'c.fecha_creacion ASC';
+    }
+    if (q.orden === '-prioridad_id') {
+        orden = 'c.prioridad_id DESC, c.fecha_creacion DESC';
+    }
+    if (q.orden === '-fecha_cierre') {
+        // las consultas sin fecha de cierre (todavia abiertas) van al final
+        orden = 'c.fecha_cierre DESC NULLS LAST';
+    }
+
+    // 'abierta,cerrada' pasa a ['abierta', 'cerrada']
+    let estados: string[] = [];
+    if (q.estado) {
+        estados = q.estado.split(',');
+    }
+
+    //las mismas tablas y el mismo filtro sirven para traer las filas y para contarlas
+    const desde =
+        ' FROM consultas c' +
+        ' JOIN topicos t ON t.id = c.topico_id' +
+        ' JOIN prioridades p ON p.id = c.prioridad_id' +
+        ' LEFT JOIN consultas_tecnicas ct ON ct.consulta_id = c.id' +
+        ' LEFT JOIN consultas_comerciales cc ON cc.consulta_id = c.id ' +
+        where;
+
+    const sqlFilas =
+        'SELECT c.id,' +
+        " CASE WHEN ct.consulta_id IS NOT NULL THEN 'tecnica' ELSE 'comercial' END AS tipo," +
+        ' c.cliente_id, c.empleado_id,' +
+        ' c.topico_id, t.nombre AS topico_nombre,' +
+        ' c.prioridad_id, p.nombre AS prioridad_nombre,' +
+        ' c.estado, c.descripcion, c.fue_autogestionada, c.intervencion_ia, c.veces_reabierta,' +
+        ' c.calificacion_atencion, c.fecha_creacion, c.fecha_actualizacion, c.fecha_cierre,' +
+        ' ct.sistema_externo_id,' +
+        ' cc.guest_nombre, cc.guest_email, cc.guest_telefono, cc.derivada_a_ventas' +
+        desde +
+        ' ORDER BY ' + orden +
+        ' LIMIT $<limit> OFFSET $<offset>';
+
+    const sqlTotal = 'SELECT COUNT(*) AS total' + desde;
+
+    const valores = {
+        estados: estados,
+        prioridadId: q.prioridad_id,
+        topicoId: q.topico_id,
+        clienteId: q.cliente_id,
+        empleadoId: q.empleado_id,
+        search: q.search,
+        limit: q.limit,
+        offset: offset,
+    };
+
+    const filas = await db.any<ConsultaListaRow>(sqlFilas, valores);
+    //postgres devuelve COUNT como texto, por eso se convierte a numero
+    const resultadoTotal = await db.one<{ total: string }>(sqlTotal, valores);
+    const total = Number(resultadoTotal.total);
+
+    return { filas, total };
+};

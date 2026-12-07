@@ -1,8 +1,8 @@
 import { AppError } from '../../core/errors/AppError.ts';
-import { type CrearConsultaTecnicaDto } from './consulta.schema.ts';
+import { type CrearConsultaTecnicaDto, type ListarConsultasQuery } from './consulta.schema.ts';
 import * as repository from './consulta.repository.ts';
 import { obtenerClima } from './clima.client.ts';
-import { toConsultaTecnicaDto } from './consulta.mapper.ts';
+import { toConsultaTecnicaDto, toConsultaListaDto } from './consulta.mapper.ts';
 
 export const crearConsultaTecnica = async (dto: CrearConsultaTecnicaDto) => {
     const clima = dto.ubicacion
@@ -29,4 +29,12 @@ export const crearConsultaTecnica = async (dto: CrearConsultaTecnicaDto) => {
         }
         throw error;
     }
+};
+
+export const listarConsultas = async (q: ListarConsultasQuery) => {
+    const offset = q.page * q.limit;
+    const { filas, total } = await repository.listarConsultas(q, offset);
+    const data = filas.map(toConsultaListaDto);
+
+    return { data: data, page: q.page, limit: q.limit, total: total };
 };
