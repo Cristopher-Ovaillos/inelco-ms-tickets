@@ -219,6 +219,62 @@
           }
         }
       }
+    },
+    "/estados-consulta": {
+      "get": {
+        "tags": [
+          "Catálogos"
+        ],
+        "summary": "Lista los estados posibles de una consulta",
+        "description": "",
+        "responses": {
+          "200": {
+            "description": "abierta, en_progreso, cerrada"
+          }
+        }
+      }
+    },
+    "/origenes-solucion": {
+      "get": {
+        "tags": [
+          "Catálogos"
+        ],
+        "summary": "Lista los orígenes posibles de una solución",
+        "description": "",
+        "responses": {
+          "200": {
+            "description": "ia, tecnico, base_conocimiento"
+          }
+        }
+      }
+    },
+    "/estados-solucion": {
+      "get": {
+        "tags": [
+          "Catálogos"
+        ],
+        "summary": "Lista los estados posibles de una solución",
+        "description": "",
+        "responses": {
+          "200": {
+            "description": "propuesta, aplicada, verificada, fallida"
+          }
+        }
+      }
+    },
+    "/tipos-solucion": {
+      "get": {
+        "tags": [
+          "Catálogos"
+        ],
+        "summary": "Lista los tipos posibles de una solución",
+        "description": "",
+        "responses": {
+          "200": {
+            "description": "temporal, definitiva, parche"
+          }
+        }
+      }
     }
   }
 }
