@@ -3,9 +3,11 @@ import { asyncHandler } from '../../core/utils/asyncHandler.ts';
 import { validateRequest } from '../../core/middlewares/validateRequest.ts';
 import {
     crearConsultaTecnicaSchema, listarConsultasSchema, consultaIdSchema,
+    asignarEmpleadoSchema, cambiarEstadoSchema, cambiarPrioridadSchema,
 } from './consulta.schema.ts';
 import {
-    crearTecnica, listar, detalle, listarSoluciones,
+    crearTecnica, listar, detalle, listarSoluciones, asignarEmpleado, cambiarEstado, cambiarPrioridad,
+    listarReasignaciones,
 } from './consulta.controller.ts';
 
 const router = Router();
@@ -68,5 +70,66 @@ router.get('/:consulta_id/soluciones', validateRequest(consultaIdSchema), asyncH
     // #swagger.responses[404] = { description: 'No existe' }
     return listarSoluciones(req, res);
 }));
+
+router.get('/:consulta_id/reasignaciones', validateRequest(consultaIdSchema), asyncHandler(async (req, res) => {
+    // #swagger.tags = ['Consultas']
+    // #swagger.summary = 'Historial de asignaciones de la consulta, de la mas reciente a la mas antigua'
+    // #swagger.responses[200] = { description: 'Lista de reasignaciones' }
+    // #swagger.responses[404] = { description: 'No existe' }
+    return listarReasignaciones(req, res);
+}));
+
+router.put('/:consulta_id/asignar-empleado', validateRequest(asignarEmpleadoSchema), asyncHandler(async (req, res) => {
+    // #swagger.tags = ['Consultas']
+    // #swagger.summary = 'Asigna la consulta a un empleado y deja el historial'
+    /* #swagger.requestBody = {
+        required: true,
+        content: { 'application/json': { schema: {
+            type: 'object',
+            properties: {
+                empleado_id: { type: 'string', example: 'UUID del empleado' },
+                motivo: { type: 'string', example: 'Se va de licencia' }
+            }
+        } } }
+    } */
+    // #swagger.responses[200] = { description: 'Consulta con el empleado asignado' }
+    // #swagger.responses[409] = { description: 'Cerrada o ya la tiene ese empleado' }
+    return asignarEmpleado(req, res);
+}));
+
+router.put('/:consulta_id/cambiar-estado', validateRequest(cambiarEstadoSchema), asyncHandler(async (req, res) => {
+    // #swagger.tags = ['Consultas']
+    // #swagger.summary = 'Cambia el estado entre abierta y en_progreso'
+    /* #swagger.requestBody = {
+        required: true,
+        content: { 'application/json': { schema: {
+            type: 'object',
+            properties: { estado: { type: 'string', enum: ['abierta', 'en_progreso'] } }
+        } } }
+    } */
+    // #swagger.responses[200] = { description: 'Consulta actualizada' }
+    // #swagger.responses[409] = { description: 'La consulta esta cerrada' }
+    return cambiarEstado(req, res);
+}));
+
+router.put(
+    '/:consulta_id/cambiar-prioridad',
+    validateRequest(cambiarPrioridadSchema),
+    asyncHandler(async (req, res) => {
+        // #swagger.tags = ['Consultas']
+        // #swagger.summary = 'Cambia la prioridad de la consulta'
+        /* #swagger.requestBody = {
+            required: true,
+            content: { 'application/json': { schema: {
+                type: 'object',
+                properties: { prioridad_id: { type: 'integer', example: 3 } }
+            } } }
+        } */
+        // #swagger.responses[200] = { description: 'Consulta actualizada' }
+        // #swagger.responses[400] = { description: 'La prioridad no existe' }
+        // #swagger.responses[404] = { description: 'La consulta no existe' }
+        return cambiarPrioridad(req, res);
+    }),
+);
 
 export default router;

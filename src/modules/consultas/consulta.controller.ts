@@ -24,3 +24,28 @@ export const listar = async (req: Request, res: Response) => {
     const resultado = await service.listarConsultas(query);
     sendPaginated(res, resultado.data, resultado.page, resultado.limit, resultado.total);
 };
+
+// acciones sobre una consulta. el id sale de la URL
+const idDeLaUrl = (req: Request): number => {
+    return Number(req.params.consulta_id);
+};
+
+export const asignarEmpleado = async (req: Request, res: Response) => {
+    const consulta = await service.asignarEmpleado(idDeLaUrl(req), req.body);
+    sendSuccess(res, consulta);
+};
+
+export const cambiarEstado = async (req: Request, res: Response) => {
+    const consulta = await service.cambiarEstado(idDeLaUrl(req), req.body.estado);
+    sendSuccess(res, consulta);
+};
+
+export const cambiarPrioridad = async (req: Request, res: Response) => {
+    const consulta = await service.cambiarPrioridad(idDeLaUrl(req), req.body.prioridad_id);
+    sendSuccess(res, consulta);
+};
+
+export const listarReasignaciones = async (req: Request, res: Response) => {
+    const reasignaciones = await service.listarReasignaciones(idDeLaUrl(req));
+    sendSuccess(res, reasignaciones);
+};

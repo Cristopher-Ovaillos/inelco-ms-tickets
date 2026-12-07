@@ -47,3 +47,27 @@ export const consultaIdSchema = z.object({
 });
 
 export type ListarConsultasQuery = z.infer<typeof listarConsultasSchema>['query'];
+
+// el id de la consulta viene en la URL en todas las acciones; el resto cambia en cada una
+const consultaId = z.coerce.number().int().positive();
+
+export const asignarEmpleadoSchema = z.object({
+    params: z.object({ consulta_id: consultaId }),
+    body: z.object({
+        empleado_id: z.uuid('empleado_id inválido'),
+        motivo: z.string().trim().max(500).optional(),
+    }),
+});
+
+export const cambiarEstadoSchema = z.object({
+    params: z.object({ consulta_id: consultaId }),
+    // cerrar no va aca: tiene su propio endpoint porque exige otras comprobaciones
+    body: z.object({ estado: z.enum(['abierta', 'en_progreso']) }),
+});
+
+export const cambiarPrioridadSchema = z.object({
+    params: z.object({ consulta_id: consultaId }),
+    body: z.object({ prioridad_id: z.number('prioridad_id debe ser un número').int().positive() }),
+});
+
+export type AsignarEmpleadoBody = z.infer<typeof asignarEmpleadoSchema>['body'];

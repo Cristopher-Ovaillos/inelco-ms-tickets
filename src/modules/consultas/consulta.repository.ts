@@ -179,3 +179,65 @@ export const listarConsultas = async (q: ListarConsultasQuery, offset: number) =
     return { filas, total };
 };
 
+/*  acciones sobre una consulta que ya existe.
+    cada UPDATE usa oneOrNone: devuelve la fila, o null si no hay una consulta con ese id */
+
+export const actualizarPrioridad = (id: number, prioridadId: number) => {
+    const sql =
+        'UPDATE consultas SET prioridad_id = $1, fecha_actualizacion = CURRENT_TIMESTAMP' +
+        ' WHERE id = $2 RETURNING id';
+    return db.oneOrNone<{ id: number }>(sql, [prioridadId, id]);
+};
+
+export const actualizarEstado = (id: number, estado: string) => {
+    const sql =
+        'UPDATE consultas SET estado = $1::enum_estado_consulta, fecha_actualizacion = CURRENT_TIMESTAMP' +
+        ' WHERE id = $2 RETURNING id';
+    return db.oneOrNone<{ id: number }>(sql, [estado, id]);
+};
+
+// asignar y dejar el historial tienen que pasar juntos o ninguno: por eso van en una transaccion.
+// el WHERE comprueba que el empleado actual siga siendo el que se leyo antes: si otro tomo la
+// consulta en el medio, no actualiza ninguna fila y devuelve null (el servicio responde 409)
+export const asignarEmpleado = (
+    id: number,
+    origenId: string | null,
+    destinoId: string,
+    motivo: string | null,
+    nuevoEstado: string,
+) => {
+    return db.tx(async (t) => {
+        const actualizada = await t.oneOrNone<{ id: number }>(
+            'UPDATE consultas SET empleado_id = $1, estado = $2::enum_estado_consulta,' +
+            ' fecha_actualizacion = CURRENT_TIMESTAMP' +
+            ' WHERE id = $3 AND empleado_id IS NOT DISTINCT FROM $4 RETURNING id',
+            [destinoId, nuevoEstado, id, origenId],
+        );
+        if (!actualizada) {
+            return null;
+        }
+        await t.none(
+            'INSERT INTO reasignaciones_tecnico (consulta_id, tecnico_origen_id, tecnico_destino_id, motivo)' +
+            ' VALUES ($1, $2, $3, $4)',
+            [id, origenId, destinoId, motivo],
+        );
+        return actualizada;
+    });
+};
+
+export interface ReasignacionRow {
+    id: number;
+    consulta_id: number;
+    tecnico_origen_id: string | null;
+    tecnico_destino_id: string;
+    motivo: string | null;
+    fecha_asignacion: Date;
+}
+
+// de la mas reciente a la mas antigua
+export const listarReasignaciones = (consultaId: number) => {
+    const sql =
+        'SELECT id, consulta_id, tecnico_origen_id, tecnico_destino_id, motivo, fecha_asignacion' +
+        ' FROM reasignaciones_tecnico WHERE consulta_id = $1 ORDER BY fecha_asignacion DESC, id DESC';
+    return db.any<ReasignacionRow>(sql, [consultaId]);
+};

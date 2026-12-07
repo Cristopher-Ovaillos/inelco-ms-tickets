@@ -246,6 +246,172 @@
         }
       }
     },
+    "/consultas/{consulta_id}/reasignaciones": {
+      "get": {
+        "tags": [
+          "Consultas"
+        ],
+        "summary": "Historial de asignaciones de la consulta, de la mas reciente a la mas antigua",
+        "description": "",
+        "parameters": [
+          {
+            "name": "consulta_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de reasignaciones"
+          },
+          "404": {
+            "description": "No existe"
+          }
+        }
+      }
+    },
+    "/consultas/{consulta_id}/asignar-empleado": {
+      "put": {
+        "tags": [
+          "Consultas"
+        ],
+        "summary": "Asigna la consulta a un empleado y deja el historial",
+        "description": "",
+        "parameters": [
+          {
+            "name": "consulta_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consulta con el empleado asignado"
+          },
+          "409": {
+            "description": "Cerrada o ya la tiene ese empleado"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "empleado_id": {
+                    "type": "string",
+                    "example": "UUID del empleado"
+                  },
+                  "motivo": {
+                    "type": "string",
+                    "example": "Se va de licencia"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/consultas/{consulta_id}/cambiar-estado": {
+      "put": {
+        "tags": [
+          "Consultas"
+        ],
+        "summary": "Cambia el estado entre abierta y en_progreso",
+        "description": "",
+        "parameters": [
+          {
+            "name": "consulta_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consulta actualizada"
+          },
+          "409": {
+            "description": "La consulta esta cerrada"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "estado": {
+                    "type": "string",
+                    "enum": [
+                      "abierta",
+                      "en_progreso"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/consultas/{consulta_id}/cambiar-prioridad": {
+      "put": {
+        "tags": [
+          "Consultas"
+        ],
+        "summary": "Cambia la prioridad de la consulta",
+        "description": "",
+        "parameters": [
+          {
+            "name": "consulta_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consulta actualizada"
+          },
+          "400": {
+            "description": "La prioridad no existe"
+          },
+          "404": {
+            "description": "La consulta no existe"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "prioridad_id": {
+                    "type": "integer",
+                    "example": 3
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/topicos/": {
       "get": {
         "tags": [

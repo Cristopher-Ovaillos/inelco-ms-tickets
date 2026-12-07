@@ -1,4 +1,4 @@
-import { type ConsultaRow, type ConsultaTecnicaRow, type ConsultaListaRow } from './consulta.repository.ts';
+import { type ConsultaRow, type ConsultaTecnicaRow, type ConsultaListaRow, type ReasignacionRow } from './consulta.repository.ts';
 import { type SolucionRow } from '../soluciones/solucion.repository.ts';
 import { toSolucionDto } from '../soluciones/solucion.mapper.ts';
 
@@ -61,3 +61,12 @@ const toConsultaDto = (fila: ConsultaListaRow, datosSistema: unknown) => {
         derivada_a_ventas: fila.derivada_a_ventas,
     };
 };
+
+export const toReasignacionDto = (fila: ReasignacionRow) => ({
+    id: fila.id,
+    consulta_id: fila.consulta_id,
+    tecnico_origen_id: fila.tecnico_origen_id,
+    tecnico_destino_id: fila.tecnico_destino_id,
+    motivo: fila.motivo,
+    fecha_asignacion: fila.fecha_asignacion.toISOString(),
+});
