@@ -605,6 +605,73 @@
         }
       }
     },
+    "/topicos/{topico_id}": {
+      "put": {
+        "tags": [
+          "Catálogos"
+        ],
+        "summary": "Edita un tópico completo, incluido activo",
+        "description": "",
+        "parameters": [
+          {
+            "name": "topico_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tópico actualizado"
+          },
+          "400": {
+            "description": "Datos inválidos o la prioridad no existe"
+          },
+          "404": {
+            "description": "No existe ese tópico"
+          },
+          "409": {
+            "description": "Ya existe un tópico con ese nombre"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "nombre": {
+                    "type": "string",
+                    "example": "Mantenimiento preventivo"
+                  },
+                  "descripcion": {
+                    "type": "string",
+                    "nullable": true,
+                    "example": "revisiones programadas"
+                  },
+                  "prioridad_id": {
+                    "type": "integer",
+                    "example": 2
+                  },
+                  "especialidad_id": {
+                    "type": "integer",
+                    "nullable": true,
+                    "example": 1
+                  },
+                  "activo": {
+                    "type": "boolean",
+                    "example": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/topicos/{prioridad_id}": {
       "put": {
         "tags": [
@@ -688,6 +755,73 @@
                   "nombre": {
                     "type": "string",
                     "example": "Crítica"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/prioridades/{topico_id}": {
+      "put": {
+        "tags": [
+          "Catálogos"
+        ],
+        "summary": "Edita un tópico completo, incluido activo",
+        "description": "",
+        "parameters": [
+          {
+            "name": "topico_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tópico actualizado"
+          },
+          "400": {
+            "description": "Datos inválidos o la prioridad no existe"
+          },
+          "404": {
+            "description": "No existe ese tópico"
+          },
+          "409": {
+            "description": "Ya existe un tópico con ese nombre"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "nombre": {
+                    "type": "string",
+                    "example": "Mantenimiento preventivo"
+                  },
+                  "descripcion": {
+                    "type": "string",
+                    "nullable": true,
+                    "example": "revisiones programadas"
+                  },
+                  "prioridad_id": {
+                    "type": "integer",
+                    "example": 2
+                  },
+                  "especialidad_id": {
+                    "type": "integer",
+                    "nullable": true,
+                    "example": 1
+                  },
+                  "activo": {
+                    "type": "boolean",
+                    "example": true
                   }
                 }
               }

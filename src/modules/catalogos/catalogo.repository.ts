@@ -7,6 +7,9 @@ export interface TopicoRow{
     nombre: string;
     descripcion: string|null;
     activo: boolean;
+    prioridad_id: number;
+    prioridad_nombre: string;
+    especialidad_id: number|null;
 }
 
 export interface PrioridadRow{
@@ -15,10 +18,68 @@ export interface PrioridadRow{
 }
 
 
-export const listarTopicos = () =>{
+// lo que se lee de un topico, igual al listar y al buscar uno solo.
+// la prioridad se une para devolver tambien su nombre
+const SELECT_TOPICO =
+    'SELECT t.id, t.nombre, t.descripcion, t.activo, t.prioridad_id, p.nombre AS prioridad_nombre,' +
+    ' t.especialidad_id' +
+    ' FROM topicos t JOIN prioridades p ON p.id = t.prioridad_id';
+
+export interface FiltrosTopicos {
+    activo?: boolean;
+    tipo?: 'tecnica' | 'comercial';
+}
+
+export const listarTopicos = (filtros: FiltrosTopicos) =>{
+    // cada filtro que llega agrega una condicion; 1 = 1 siempre es verdadero y deja que todas empiecen con AND
+    let where = ' WHERE 1 = 1';
+    if (filtros.activo !== undefined) {
+        where += ' AND t.activo = $<activo>';
+    }
+    // comercial = sin especialidad
+    if (filtros.tipo === 'comercial') {
+        where += ' AND t.especialidad_id IS NULL';
+    }
+    if (filtros.tipo === 'tecnica') {
+        where += ' AND t.especialidad_id IS NOT NULL';
+    }
+
     //any 0 o mas - no genera error si es vacio
-    const consulta = 'SELECT id, nombre, descripcion, activo FROM topicos WHERE activo ORDER BY nombre';
-    return db.any<TopicoRow>(consulta);
+    return db.any<TopicoRow>(SELECT_TOPICO + where + ' ORDER BY t.nombre', { activo: filtros.activo });
+}
+
+// oneOrNone: devuelve el topico, o null si no existe uno con ese id
+export const buscarTopico = (id: number) =>{
+    return db.oneOrNone<TopicoRow>(SELECT_TOPICO + ' WHERE t.id = $1', [id]);
+}
+
+export interface DatosTopico {
+    nombre: string;
+    descripcion: string | null;
+    prioridad_id: number;
+    especialidad_id: number | null;
+}
+
+export const crearTopico = (datos: DatosTopico) =>{
+    const consulta =
+        'INSERT INTO topicos (nombre, descripcion, prioridad_id, especialidad_id)' +
+        ' VALUES ($<nombre>, $<descripcion>, $<prioridad_id>, $<especialidad_id>) RETURNING id';
+    return db.one<{ id: number }>(consulta, datos);
+}
+
+export const actualizarTopico = (id: number, datos: DatosTopico, activo: boolean) =>{
+    const consulta =
+        'UPDATE topicos SET nombre = $<nombre>, descripcion = $<descripcion>,' +
+        ' prioridad_id = $<prioridad_id>, especialidad_id = $<especialidad_id>, activo = $<activo>' +
+        ' WHERE id = $<id> RETURNING id';
+    return db.oneOrNone<{ id: number }>(consulta, {
+        nombre: datos.nombre,
+        descripcion: datos.descripcion,
+        prioridad_id: datos.prioridad_id,
+        especialidad_id: datos.especialidad_id,
+        activo: activo,
+        id: id,
+    });
 }
 
 export const listarPrioridades = () =>{

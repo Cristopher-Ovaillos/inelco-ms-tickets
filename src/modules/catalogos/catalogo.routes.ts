@@ -1,9 +1,14 @@
 import { Router } from 'express';
 import { asyncHandler } from '../../core/utils/asyncHandler.ts';
 import { validateRequest } from '../../core/middlewares/validateRequest.ts';
-import { crearPrioridadSchema, editarPrioridadSchema } from './catalogo.schema.ts';
+import {
+    crearPrioridadSchema, editarPrioridadSchema,
+    listarTopicosSchema, crearTopicoSchema, editarTopicoSchema,
+} from './catalogo.schema.ts';
 import {
     listarTopicos,
+    crearTopico,
+    editarTopico,
     listarPrioridades,
     crearPrioridad,
     editarPrioridad,
@@ -12,12 +17,67 @@ import {
 export const topicoRoutes = Router();
 export const prioridadRoutes = Router();
 
-topicoRoutes.get('/', asyncHandler(async (req, res) => {
+topicoRoutes.get('/', validateRequest(listarTopicosSchema), asyncHandler(async (req, res) => {
     // #swagger.tags = ['Catálogos']
-    // #swagger.summary = 'Lista los tópicos activos, ordenados por nombre'
+    // #swagger.summary = 'Lista los tópicos con su prioridad y especialidad, ordenados por nombre'
+    // #swagger.parameters['activo'] = { in: 'query', type: 'boolean', description: 'true o false. Sin este filtro vienen todos' }
+    // #swagger.parameters['tipo'] = { in: 'query', type: 'string', enum: ['tecnica', 'comercial'], description: 'Comercial = sin especialidad' }
     // #swagger.responses[200] = { description: 'Lista de tópicos' }
+    // #swagger.responses[400] = { description: 'Filtro inválido' }
     return listarTopicos(req, res);
 }));
+
+topicoRoutes.post(
+    '/',
+    validateRequest(crearTopicoSchema),
+    asyncHandler(async (req, res) => {
+        // #swagger.tags = ['Catálogos']
+        // #swagger.summary = 'Crea un tópico. especialidad_id null = comercial'
+        /* #swagger.requestBody = {
+            required: true,
+            content: { 'application/json': { schema: {
+                type: 'object',
+                properties: {
+                    nombre: { type: 'string', example: 'Mantenimiento preventivo' },
+                    descripcion: { type: 'string', example: 'revisiones programadas' },
+                    prioridad_id: { type: 'integer', example: 2 },
+                    especialidad_id: { type: 'integer', nullable: true, example: 1 }
+                }
+            } } }
+        } */
+        // #swagger.responses[201] = { description: 'Tópico creado' }
+        // #swagger.responses[400] = { description: 'Datos inválidos o la prioridad no existe' }
+        // #swagger.responses[409] = { description: 'Ya existe un tópico con ese nombre' }
+        return crearTopico(req, res);
+    }),
+);
+
+topicoRoutes.put(
+    '/:topico_id',
+    validateRequest(editarTopicoSchema),
+    asyncHandler(async (req, res) => {
+        // #swagger.tags = ['Catálogos']
+        // #swagger.summary = 'Edita un tópico completo, incluido activo'
+        /* #swagger.requestBody = {
+            required: true,
+            content: { 'application/json': { schema: {
+                type: 'object',
+                properties: {
+                    nombre: { type: 'string', example: 'Mantenimiento preventivo' },
+                    descripcion: { type: 'string', nullable: true, example: 'revisiones programadas' },
+                    prioridad_id: { type: 'integer', example: 2 },
+                    especialidad_id: { type: 'integer', nullable: true, example: 1 },
+                    activo: { type: 'boolean', example: true }
+                }
+            } } }
+        } */
+        // #swagger.responses[200] = { description: 'Tópico actualizado' }
+        // #swagger.responses[400] = { description: 'Datos inválidos o la prioridad no existe' }
+        // #swagger.responses[404] = { description: 'No existe ese tópico' }
+        // #swagger.responses[409] = { description: 'Ya existe un tópico con ese nombre' }
+        return editarTopico(req, res);
+    }),
+);
 
 prioridadRoutes.get('/', asyncHandler(async (req, res) => {
     // #swagger.tags = ['Catálogos']
