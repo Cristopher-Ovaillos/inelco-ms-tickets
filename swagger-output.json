@@ -244,6 +244,72 @@
             "description": "No existe"
           }
         }
+      },
+      "post": {
+        "tags": [
+          "Soluciones"
+        ],
+        "summary": "Un empleado propone una solucion. Nace en estado propuesta",
+        "description": "",
+        "parameters": [
+          {
+            "name": "consulta_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Solución creada"
+          },
+          "400": {
+            "description": "Datos inválidos (origen ia no se acepta)"
+          },
+          "404": {
+            "description": "La consulta no existe"
+          },
+          "409": {
+            "description": "La consulta está cerrada"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "empleado_id": {
+                    "type": "string",
+                    "example": "UUID del empleado que la propone"
+                  },
+                  "descripcion": {
+                    "type": "string",
+                    "example": "Reemplazar el módulo de lazo"
+                  },
+                  "origen": {
+                    "type": "string",
+                    "enum": [
+                      "tecnico",
+                      "base_conocimiento"
+                    ]
+                  },
+                  "tipo": {
+                    "type": "string",
+                    "enum": [
+                      "temporal",
+                      "definitiva",
+                      "parche"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/consultas/{consulta_id}/reasignaciones": {
@@ -911,6 +977,208 @@
                   "nombre": {
                     "type": "string",
                     "example": "Crítica"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/soluciones/": {
+      "get": {
+        "tags": [
+          "Soluciones"
+        ],
+        "summary": "Lista las soluciones con filtros. Por aprobar: estado=verificada y es_publica=false",
+        "description": "",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Página, desde 0",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Por página, máximo 100",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "estado",
+            "in": "query",
+            "enum": [
+              "propuesta",
+              "aplicada",
+              "verificada",
+              "fallida"
+            ],
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "es_publica",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista paginada de soluciones"
+          }
+        }
+      }
+    },
+    "/soluciones/{solucion_id}": {
+      "put": {
+        "tags": [
+          "Soluciones"
+        ],
+        "summary": "El empleado autor edita descripcion y tipo mientras la solucion esta en propuesta",
+        "description": "",
+        "parameters": [
+          {
+            "name": "solucion_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Solución actualizada"
+          },
+          "404": {
+            "description": "No existe o no la puede ver"
+          },
+          "409": {
+            "description": "Ya no está en propuesta"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "descripcion": {
+                    "type": "string",
+                    "example": "Reemplazar el módulo de lazo"
+                  },
+                  "tipo": {
+                    "type": "string",
+                    "enum": [
+                      "temporal",
+                      "definitiva",
+                      "parche"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/soluciones/{solucion_id}/estado": {
+      "patch": {
+        "tags": [
+          "Soluciones"
+        ],
+        "summary": "Cambia el estado: aplicada la marca un empleado, verificada el cliente, fallida cualquiera de los dos",
+        "description": "",
+        "parameters": [
+          {
+            "name": "solucion_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Solución actualizada"
+          },
+          "404": {
+            "description": "No existe o no la puede ver"
+          },
+          "409": {
+            "description": "Transición inválida desde el estado actual"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "estado": {
+                    "type": "string",
+                    "enum": [
+                      "aplicada",
+                      "verificada",
+                      "fallida"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/soluciones/{solucion_id}/hacer-publica": {
+      "patch": {
+        "tags": [
+          "Soluciones"
+        ],
+        "summary": "Publica o despublica una solucion verificada",
+        "description": "",
+        "parameters": [
+          {
+            "name": "solucion_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Solución actualizada"
+          },
+          "404": {
+            "description": "No existe esa solución"
+          },
+          "409": {
+            "description": "La solución no está verificada"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "es_publica": {
+                    "type": "boolean",
+                    "example": true
                   }
                 }
               }

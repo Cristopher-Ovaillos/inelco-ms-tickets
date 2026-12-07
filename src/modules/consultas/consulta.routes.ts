@@ -10,6 +10,8 @@ import {
     crearTecnica, listar, detalle, listarSoluciones, asignarEmpleado, cambiarEstado, cambiarPrioridad,
     solicitarTecnico, reabrir, cerrar, calificar, listarReasignaciones, marcarFrecuente,
 } from './consulta.controller.ts';
+import { crearSolucionSchema } from '../soluciones/solucion.schema.ts';
+import { crear as crearSolucion } from '../soluciones/solucion.controller.ts';
 
 const router = Router();
 
@@ -71,6 +73,32 @@ router.get('/:consulta_id/soluciones', validateRequest(consultaIdSchema), asyncH
     // #swagger.responses[404] = { description: 'No existe' }
     return listarSoluciones(req, res);
 }));
+
+router.post(
+    '/:consulta_id/soluciones',
+    validateRequest(crearSolucionSchema),
+    asyncHandler(async (req, res) => {
+        // #swagger.tags = ['Soluciones']
+        // #swagger.summary = 'Un empleado propone una solucion. Nace en estado propuesta'
+        /* #swagger.requestBody = {
+            required: true,
+            content: { 'application/json': { schema: {
+                type: 'object',
+                properties: {
+                    empleado_id: { type: 'string', example: 'UUID del empleado que la propone' },
+                    descripcion: { type: 'string', example: 'Reemplazar el módulo de lazo' },
+                    origen: { type: 'string', enum: ['tecnico', 'base_conocimiento'] },
+                    tipo: { type: 'string', enum: ['temporal', 'definitiva', 'parche'] }
+                }
+            } } }
+        } */
+        // #swagger.responses[201] = { description: 'Solución creada' }
+        // #swagger.responses[400] = { description: 'Datos inválidos (origen ia no se acepta)' }
+        // #swagger.responses[404] = { description: 'La consulta no existe' }
+        // #swagger.responses[409] = { description: 'La consulta está cerrada' }
+        return crearSolucion(req, res);
+    }),
+);
 
 router.get('/:consulta_id/reasignaciones', validateRequest(consultaIdSchema), asyncHandler(async (req, res) => {
     // #swagger.tags = ['Consultas']

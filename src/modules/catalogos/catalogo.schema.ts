@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { booleanoQuery } from '../../core/utils/query.ts';
 
 const nombrePrioridad = z.string().trim().min(1, 'El nombre es obligatorio').max(50, 'Máximo 50 caracteres');
 
@@ -20,15 +21,9 @@ export const editarPrioridadSchema = z.object({
 
 export type CrearPrioridadDto = z.infer<typeof crearPrioridadSchema>['body'];
 
-// en la URL un booleano llega como el texto 'true' o 'false'. z.coerce.boolean() daria true
-// para cualquier texto no vacio (incluido 'false'), por eso se aceptan solo esos dos textos
-const booleanoDeLaUrl = z
-    .enum(['true', 'false'], 'Debe ser true o false')
-    .transform((texto) => texto === 'true');
-
 export const listarTopicosSchema = z.object({
     query: z.object({
-        activo: booleanoDeLaUrl.optional(),
+        activo: booleanoQuery.optional(),
         tipo: z.enum(['tecnica', 'comercial']).optional(),
     }),
 });
