@@ -20,14 +20,15 @@ export const sendSuccess =<T>(
 // respuesta de un listado: los datos mas cuantas paginas hay en total
 export const sendPaginated = (
     res: Response,
-    data: unknown[],
+    // casi siempre una lista; calificaciones devuelve un objeto que trae la lista adentro
+    data: unknown,
     page: number,
     limit: number,
     total: number,
 ): Response => {
     // Math.ceil redondea para arriba: 5 consultas con limit 2 son 3 paginas
     const totalPages = Math.ceil(total / limit);
-    const response: ApiSuccessResponse<unknown[]> = {
+    const response: ApiSuccessResponse<unknown> = {
         success: true,
         data: data,
         pagination: {

@@ -12,6 +12,8 @@ import {
 } from './consulta.controller.ts';
 import { crearSolucionSchema } from '../soluciones/solucion.schema.ts';
 import { crear as crearSolucion } from '../soluciones/solucion.controller.ts';
+import { metricasSchema, resueltasSchema, calificacionesSchema } from '../reportes/reporte.schema.ts';
+import { metricas, resueltas, calificaciones } from '../reportes/reporte.controller.ts';
 
 const router = Router();
 
@@ -57,7 +59,54 @@ router.get('/', validateRequest(listarConsultasSchema), asyncHandler(async (req,
     return listar(req, res);
 }));
 
-// va despues de las rutas fijas (/tecnicas): si no, "tecnicas" se leeria como un consulta_id
+router.get(
+    '/metricas',
+    validateRequest(metricasSchema),
+    asyncHandler(async (req, res) => {
+        // #swagger.tags = ['Reportes']
+        // #swagger.summary = 'Metricas de consultas entre dos fechas'
+        // #swagger.parameters['fecha_inicio'] = { in: 'query', type: 'string', required: true, description: 'YYYY-MM-DD' }
+        // #swagger.parameters['fecha_fin'] = { in: 'query', type: 'string', required: true, description: 'YYYY-MM-DD' }
+        // #swagger.responses[200] = { description: 'Metricas del rango' }
+        // #swagger.responses[400] = { description: 'Fechas inválidas o fecha_inicio posterior a fecha_fin' }
+        return metricas(req, res);
+    }),
+);
+
+router.get(
+    '/resueltas',
+    validateRequest(resueltasSchema),
+    asyncHandler(async (req, res) => {
+        // #swagger.tags = ['Reportes']
+        // #swagger.summary = 'Busca consultas cerradas con una solucion aplicada o verificada'
+        // #swagger.parameters['q'] = { in: 'query', type: 'string', required: true, description: 'Texto a buscar, minimo 2 caracteres' }
+        // #swagger.parameters['page'] = { in: 'query', type: 'integer', description: 'Página, desde 0' }
+        // #swagger.parameters['limit'] = { in: 'query', type: 'integer', description: 'Por página, máximo 100' }
+        // #swagger.parameters['topico_id'] = { in: 'query', type: 'integer' }
+        // #swagger.parameters['especialidad_id'] = { in: 'query', type: 'integer' }
+        // #swagger.parameters['tipo_solucion'] = { in: 'query', type: 'string', enum: ['temporal', 'definitiva', 'parche'] }
+        // #swagger.responses[200] = { description: 'Lista paginada, una fila por consulta' }
+        // #swagger.responses[400] = { description: 'q falta o es muy corta' }
+        return resueltas(req, res);
+    }),
+);
+
+router.get(
+    '/calificaciones',
+    validateRequest(calificacionesSchema),
+    asyncHandler(async (req, res) => {
+        // #swagger.tags = ['Reportes']
+        // #swagger.summary = 'Calificaciones de las consultas cerradas de un empleado'
+        // #swagger.parameters['empleado_id'] = { in: 'query', type: 'string', description: 'UUID del empleado', required: true }
+        // #swagger.parameters['page'] = { in: 'query', type: 'integer', description: 'Página, desde 0' }
+        // #swagger.parameters['limit'] = { in: 'query', type: 'integer', description: 'Por página, máximo 100' }
+        // #swagger.responses[200] = { description: 'Promedio, totales y lista paginada de calificaciones' }
+        return calificaciones(req, res);
+    }),
+);
+
+// va despues de las rutas fijas (/tecnicas, /metricas, /resueltas, /calificaciones):
+// si no, "metricas" se leeria como un consulta_id
 router.get('/:consulta_id', validateRequest(consultaIdSchema), asyncHandler(async (req, res) => {
     // #swagger.tags = ['Consultas']
     // #swagger.summary = 'Detalle de una consulta con su foto del sistema y sus soluciones'

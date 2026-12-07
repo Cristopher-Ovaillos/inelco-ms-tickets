@@ -192,6 +192,154 @@
         }
       }
     },
+    "/consultas/metricas": {
+      "get": {
+        "tags": [
+          "Reportes"
+        ],
+        "summary": "Metricas de consultas entre dos fechas",
+        "description": "",
+        "parameters": [
+          {
+            "name": "fecha_inicio",
+            "in": "query",
+            "required": true,
+            "description": "YYYY-MM-DD",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fecha_fin",
+            "in": "query",
+            "required": true,
+            "description": "YYYY-MM-DD",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Metricas del rango"
+          },
+          "400": {
+            "description": "Fechas inválidas o fecha_inicio posterior a fecha_fin"
+          }
+        }
+      }
+    },
+    "/consultas/resueltas": {
+      "get": {
+        "tags": [
+          "Reportes"
+        ],
+        "summary": "Busca consultas cerradas con una solucion aplicada o verificada",
+        "description": "",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "description": "Texto a buscar, minimo 2 caracteres",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Página, desde 0",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Por página, máximo 100",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "topico_id",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "especialidad_id",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "tipo_solucion",
+            "in": "query",
+            "enum": [
+              "temporal",
+              "definitiva",
+              "parche"
+            ],
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista paginada, una fila por consulta"
+          },
+          "400": {
+            "description": "q falta o es muy corta"
+          }
+        }
+      }
+    },
+    "/consultas/calificaciones": {
+      "get": {
+        "tags": [
+          "Reportes"
+        ],
+        "summary": "Calificaciones de las consultas cerradas de un empleado",
+        "description": "",
+        "parameters": [
+          {
+            "name": "empleado_id",
+            "in": "query",
+            "description": "UUID del empleado",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Página, desde 0",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Por página, máximo 100",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Promedio, totales y lista paginada de calificaciones"
+          }
+        }
+      }
+    },
     "/consultas/{consulta_id}": {
       "get": {
         "tags": [
