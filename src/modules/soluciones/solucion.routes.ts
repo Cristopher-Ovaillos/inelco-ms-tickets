@@ -5,11 +5,14 @@ import {
     listarSolucionesSchema, editarSolucionSchema, cambiarEstadoSolucionSchema, hacerPublicaSchema,
 } from './solucion.schema.ts';
 import { listar, editar, cambiarEstado, hacerPublica } from './solucion.controller.ts';
+import { autenticado, requierePermiso, soloEmpleado } from '../../core/middlewares/identidad.ts';
+import { puedeCambiarEstado, soloElAutor } from './solucion.acceso.ts';
 
 const router = Router();
 
 router.get(
     '/',
+    soloEmpleado,
     validateRequest(listarSolucionesSchema),
     asyncHandler(async (req, res) => {
         // #swagger.tags = ['Soluciones']
@@ -23,7 +26,7 @@ router.get(
     }),
 );
 
-router.put('/:solucion_id', validateRequest(editarSolucionSchema), asyncHandler(async (req, res) => {
+router.put('/:solucion_id', requierePermiso('GESTIONAR_SOLUCIONES'), validateRequest(editarSolucionSchema), soloElAutor, asyncHandler(async (req, res) => {
     // #swagger.tags = ['Soluciones']
     // #swagger.summary = 'El empleado autor edita descripcion y tipo mientras la solucion esta en propuesta'
     /* #swagger.requestBody = {
@@ -42,7 +45,7 @@ router.put('/:solucion_id', validateRequest(editarSolucionSchema), asyncHandler(
     return editar(req, res);
 }));
 
-router.patch('/:solucion_id/estado', validateRequest(cambiarEstadoSolucionSchema), asyncHandler(async (req, res) => {
+router.patch('/:solucion_id/estado', autenticado, validateRequest(cambiarEstadoSolucionSchema), puedeCambiarEstado, asyncHandler(async (req, res) => {
     // #swagger.tags = ['Soluciones']
     // #swagger.summary = 'Cambia el estado: aplicada la marca un empleado, verificada el cliente, fallida cualquiera de los dos'
     /* #swagger.requestBody = {
@@ -58,8 +61,10 @@ router.patch('/:solucion_id/estado', validateRequest(cambiarEstadoSolucionSchema
     return cambiarEstado(req, res);
 }));
 
+// publicar no exige ser el autor: la idea es que otra persona la revise
 router.patch(
     '/:solucion_id/hacer-publica',
+    requierePermiso('APROBAR_SOLUCION'),
     validateRequest(hacerPublicaSchema),
     asyncHandler(async (req, res) => {
         // #swagger.tags = ['Soluciones']
