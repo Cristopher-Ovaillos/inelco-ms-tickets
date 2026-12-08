@@ -2,6 +2,7 @@ import { type Request, type Response } from 'express';
 import { sendSuccess, sendPaginated } from '../../core/utils/responseHandler.ts';
 import { type ListarConsultasQuery } from './consulta.schema.ts';
 import * as service from './consulta.service.ts';
+import { identidadDe, tiene } from '../../core/middlewares/identidad.ts';
 
 export const crearTecnica = async (req: Request, res: Response) => {
     const consulta = await service.crearConsultaTecnica(req.body);
@@ -21,6 +22,18 @@ export const listarSoluciones = async (req: Request, res: Response) => {
 export const listar = async (req: Request, res: Response) => {
     // validateRequest ya valido y convirtio req.query; express no lo sabe, por eso se indica el tipo
     const query = req.query as unknown as ListarConsultasQuery;
+    // en el listado no hay una consulta para revisar sino muchas: se pisa el filtro antes de buscar,
+    // asi nadie trae las de otro cambiando la direccion
+    const identidad = identidadDe(req);
+    if (identidad.tipo === 'cliente') {
+        query.cliente_id = identidad.clienteId as string;
+    }
+    if (identidad.tipo === 'empleado' && !tiene(identidad, 'VER_TODAS_CONSULTAS')) {
+        // el texto 'null' pide las que nadie tomo, y esas si las puede ver
+        if (query.empleado_id !== 'null') {
+            query.empleado_id = identidad.empleadoId as string;
+        }
+    }
     const resultado = await service.listarConsultas(query);
     sendPaginated(res, resultado.data, resultado.page, resultado.limit, resultado.total);
 };

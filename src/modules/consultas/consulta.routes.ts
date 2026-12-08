@@ -14,10 +14,15 @@ import { crearSolucionSchema } from '../soluciones/solucion.schema.ts';
 import { crear as crearSolucion } from '../soluciones/solucion.controller.ts';
 import { metricasSchema, resueltasSchema, calificacionesSchema } from '../reportes/reporte.schema.ts';
 import { metricas, resueltas, calificaciones } from '../reportes/reporte.controller.ts';
+import { requierePermiso, soloCliente, soloEmpleado } from '../../core/middlewares/identidad.ts';
+import { puedeEntrarAConsultas, accesoAConsulta, puedeAsignar, calificacionesPropiasOPermiso, ponerClienteDeLaSesion, ponerEmpleadoDeLaSesion, calificaSoloElCliente } from './consulta.acceso.ts';
 
 const router = Router();
 
-router.post('/tecnicas', validateRequest(crearConsultaTecnicaSchema), asyncHandler(async (req, res) => {
+// orden en cada ruta: primero el rol (no toca la base), despues validar los datos,
+// y al final el dueño, que busca en la base con un id ya validado
+
+router.post('/tecnicas', soloCliente, ponerClienteDeLaSesion, validateRequest(crearConsultaTecnicaSchema), asyncHandler(async (req, res) => {
     // #swagger.tags = ['Consultas']
     // #swagger.summary = 'Crea una consulta técnica y guarda el clima del lugar como foto del sistema'
     /* #swagger.requestBody = {
@@ -41,9 +46,9 @@ router.post('/tecnicas', validateRequest(crearConsultaTecnicaSchema), asyncHandl
     return crearTecnica(req, res);
 }));
 
-router.get('/', validateRequest(listarConsultasSchema), asyncHandler(async (req, res) => {
+router.get('/', puedeEntrarAConsultas, validateRequest(listarConsultasSchema), asyncHandler(async (req, res) => {
     // #swagger.tags = ['Consultas']
-    // #swagger.summary = 'Lista consultas paginadas con filtros (sin login todavia: sin filtro por usuario)'
+    // #swagger.summary = 'Lista consultas paginadas con filtros (cada uno ve las que le corresponden)'
     // #swagger.parameters['page'] = { in: 'query', type: 'integer', description: 'Página, desde 0' }
     // #swagger.parameters['limit'] = { in: 'query', type: 'integer', description: 'Por página, máximo 100' }
     // #swagger.parameters['estado'] = { in: 'query', type: 'string', description: 'Uno o varios separados por coma: abierta,en_progreso,cerrada' }
@@ -61,6 +66,7 @@ router.get('/', validateRequest(listarConsultasSchema), asyncHandler(async (req,
 
 router.get(
     '/metricas',
+    requierePermiso('VER_METRICAS'),
     validateRequest(metricasSchema),
     asyncHandler(async (req, res) => {
         // #swagger.tags = ['Reportes']
@@ -75,6 +81,7 @@ router.get(
 
 router.get(
     '/resueltas',
+    soloEmpleado,
     validateRequest(resueltasSchema),
     asyncHandler(async (req, res) => {
         // #swagger.tags = ['Reportes']
@@ -93,6 +100,7 @@ router.get(
 
 router.get(
     '/calificaciones',
+    calificacionesPropiasOPermiso,
     validateRequest(calificacionesSchema),
     asyncHandler(async (req, res) => {
         // #swagger.tags = ['Reportes']
@@ -107,7 +115,7 @@ router.get(
 
 // va despues de las rutas fijas (/tecnicas, /metricas, /resueltas, /calificaciones):
 // si no, "metricas" se leeria como un consulta_id
-router.get('/:consulta_id', validateRequest(consultaIdSchema), asyncHandler(async (req, res) => {
+router.get('/:consulta_id', puedeEntrarAConsultas, validateRequest(consultaIdSchema), accesoAConsulta, asyncHandler(async (req, res) => {
     // #swagger.tags = ['Consultas']
     // #swagger.summary = 'Detalle de una consulta con su foto del sistema y sus soluciones'
     // #swagger.responses[200] = { description: 'Detalle de la consulta' }
@@ -115,7 +123,7 @@ router.get('/:consulta_id', validateRequest(consultaIdSchema), asyncHandler(asyn
     return detalle(req, res);
 }));
 
-router.get('/:consulta_id/soluciones', validateRequest(consultaIdSchema), asyncHandler(async (req, res) => {
+router.get('/:consulta_id/soluciones', puedeEntrarAConsultas, validateRequest(consultaIdSchema), accesoAConsulta, asyncHandler(async (req, res) => {
     // #swagger.tags = ['Soluciones']
     // #swagger.summary = 'Soluciones de una consulta, de la mas nueva a la mas vieja'
     // #swagger.responses[200] = { description: 'Lista de soluciones' }
@@ -125,7 +133,10 @@ router.get('/:consulta_id/soluciones', validateRequest(consultaIdSchema), asyncH
 
 router.post(
     '/:consulta_id/soluciones',
+    requierePermiso('GESTIONAR_SOLUCIONES'),
+    ponerEmpleadoDeLaSesion,
     validateRequest(crearSolucionSchema),
+    accesoAConsulta,
     asyncHandler(async (req, res) => {
         // #swagger.tags = ['Soluciones']
         // #swagger.summary = 'Un empleado propone una solucion. Nace en estado propuesta'
@@ -149,7 +160,8 @@ router.post(
     }),
 );
 
-router.get('/:consulta_id/reasignaciones', validateRequest(consultaIdSchema), asyncHandler(async (req, res) => {
+// el historial de tecnicos es interno: el cliente no entra
+router.get('/:consulta_id/reasignaciones', requierePermiso('VER_CONSULTAS', 'VER_TODAS_CONSULTAS'), validateRequest(consultaIdSchema), accesoAConsulta, asyncHandler(async (req, res) => {
     // #swagger.tags = ['Consultas']
     // #swagger.summary = 'Historial de asignaciones de la consulta, de la mas reciente a la mas antigua'
     // #swagger.responses[200] = { description: 'Lista de reasignaciones' }
@@ -157,7 +169,7 @@ router.get('/:consulta_id/reasignaciones', validateRequest(consultaIdSchema), as
     return listarReasignaciones(req, res);
 }));
 
-router.put('/:consulta_id/asignar-empleado', validateRequest(asignarEmpleadoSchema), asyncHandler(async (req, res) => {
+router.put('/:consulta_id/asignar-empleado', requierePermiso('VER_CONSULTAS', 'REASIGNAR_CONSULTAS'), validateRequest(asignarEmpleadoSchema), puedeAsignar, asyncHandler(async (req, res) => {
     // #swagger.tags = ['Consultas']
     // #swagger.summary = 'Asigna la consulta a un empleado y deja el historial'
     /* #swagger.requestBody = {
@@ -175,7 +187,7 @@ router.put('/:consulta_id/asignar-empleado', validateRequest(asignarEmpleadoSche
     return asignarEmpleado(req, res);
 }));
 
-router.put('/:consulta_id/cambiar-estado', validateRequest(cambiarEstadoSchema), asyncHandler(async (req, res) => {
+router.put('/:consulta_id/cambiar-estado', requierePermiso('VER_CONSULTAS', 'VER_TODAS_CONSULTAS'), validateRequest(cambiarEstadoSchema), accesoAConsulta, asyncHandler(async (req, res) => {
     // #swagger.tags = ['Consultas']
     // #swagger.summary = 'Cambia el estado entre abierta y en_progreso'
     /* #swagger.requestBody = {
@@ -192,6 +204,7 @@ router.put('/:consulta_id/cambiar-estado', validateRequest(cambiarEstadoSchema),
 
 router.put(
     '/:consulta_id/cambiar-prioridad',
+    requierePermiso('REASIGNAR_CONSULTAS'),
     validateRequest(cambiarPrioridadSchema),
     asyncHandler(async (req, res) => {
         // #swagger.tags = ['Consultas']
@@ -210,7 +223,7 @@ router.put(
     }),
 );
 
-router.post('/:consulta_id/solicitar-tecnico', validateRequest(consultaIdSchema), asyncHandler(async (req, res) => {
+router.post('/:consulta_id/solicitar-tecnico', soloCliente, validateRequest(consultaIdSchema), accesoAConsulta, asyncHandler(async (req, res) => {
     // #swagger.tags = ['Consultas']
     // #swagger.summary = 'El cliente pide un tecnico. Todavia no asigna: la consulta queda en espera'
     // #swagger.responses[200] = { description: 'Consulta (empleado_id sigue en null)' }
@@ -218,7 +231,7 @@ router.post('/:consulta_id/solicitar-tecnico', validateRequest(consultaIdSchema)
     return solicitarTecnico(req, res);
 }));
 
-router.post('/:consulta_id/reabrir', validateRequest(consultaIdSchema), asyncHandler(async (req, res) => {
+router.post('/:consulta_id/reabrir', puedeEntrarAConsultas, validateRequest(consultaIdSchema), accesoAConsulta, asyncHandler(async (req, res) => {
     // #swagger.tags = ['Consultas']
     // #swagger.summary = 'Reabre una consulta cerrada (suma una reapertura)'
     // #swagger.responses[200] = { description: 'Consulta abierta de nuevo' }
@@ -226,7 +239,7 @@ router.post('/:consulta_id/reabrir', validateRequest(consultaIdSchema), asyncHan
     return reabrir(req, res);
 }));
 
-router.post('/:consulta_id/cerrar', validateRequest(cerrarConsultaSchema), asyncHandler(async (req, res) => {
+router.post('/:consulta_id/cerrar', puedeEntrarAConsultas, calificaSoloElCliente, validateRequest(cerrarConsultaSchema), accesoAConsulta, asyncHandler(async (req, res) => {
     // #swagger.tags = ['Consultas']
     // #swagger.summary = 'Cierra la consulta, con calificacion y comentario opcionales'
     /* #swagger.requestBody = {
@@ -244,7 +257,7 @@ router.post('/:consulta_id/cerrar', validateRequest(cerrarConsultaSchema), async
     return cerrar(req, res);
 }));
 
-router.post('/:consulta_id/calificar', validateRequest(calificarConsultaSchema), asyncHandler(async (req, res) => {
+router.post('/:consulta_id/calificar', soloCliente, validateRequest(calificarConsultaSchema), accesoAConsulta, asyncHandler(async (req, res) => {
     // #swagger.tags = ['Consultas']
     // #swagger.summary = 'Califica una consulta ya cerrada'
     /* #swagger.requestBody = {
@@ -264,7 +277,9 @@ router.post('/:consulta_id/calificar', validateRequest(calificarConsultaSchema),
 
 router.patch(
     '/:consulta_id/marcar-frecuente',
+    requierePermiso('GESTIONAR_SOLUCIONES'),
     validateRequest(marcarFrecuenteSchema),
+    accesoAConsulta,
     asyncHandler(async (req, res) => {
         // #swagger.tags = ['Consultas']
         // #swagger.summary = 'Marca o desmarca una consulta como frecuente'

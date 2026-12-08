@@ -13,11 +13,13 @@ import {
     crearPrioridad,
     editarPrioridad,
 } from './catalogo.controller.ts';
+import { autenticado, requierePermiso } from '../../core/middlewares/identidad.ts';
 
 export const topicoRoutes = Router();
 export const prioridadRoutes = Router();
 
-topicoRoutes.get('/', validateRequest(listarTopicosSchema), asyncHandler(async (req, res) => {
+// catalogos: para leerlos alcanza con la sesion, para cambiarlos hace falta permiso
+topicoRoutes.get('/', autenticado, validateRequest(listarTopicosSchema), asyncHandler(async (req, res) => {
     // #swagger.tags = ['Catálogos']
     // #swagger.summary = 'Lista los tópicos con su prioridad y especialidad, ordenados por nombre'
     // #swagger.parameters['activo'] = { in: 'query', type: 'boolean', description: 'true o false. Sin este filtro vienen todos' }
@@ -29,6 +31,7 @@ topicoRoutes.get('/', validateRequest(listarTopicosSchema), asyncHandler(async (
 
 topicoRoutes.post(
     '/',
+    requierePermiso('GESTIONAR_CATALOGOS'),
     validateRequest(crearTopicoSchema),
     asyncHandler(async (req, res) => {
         // #swagger.tags = ['Catálogos']
@@ -54,6 +57,7 @@ topicoRoutes.post(
 
 topicoRoutes.put(
     '/:topico_id',
+    requierePermiso('GESTIONAR_CATALOGOS'),
     validateRequest(editarTopicoSchema),
     asyncHandler(async (req, res) => {
         // #swagger.tags = ['Catálogos']
@@ -79,7 +83,7 @@ topicoRoutes.put(
     }),
 );
 
-prioridadRoutes.get('/', asyncHandler(async (req, res) => {
+prioridadRoutes.get('/', autenticado, asyncHandler(async (req, res) => {
     // #swagger.tags = ['Catálogos']
     // #swagger.summary = 'Lista las prioridades, ordenadas por id'
     // #swagger.responses[200] = { description: 'Lista de prioridades' }
@@ -88,6 +92,7 @@ prioridadRoutes.get('/', asyncHandler(async (req, res) => {
 
 prioridadRoutes.post(
     '/',
+    requierePermiso('GESTIONAR_PRIORIDADES'),
     validateRequest(crearPrioridadSchema),
     asyncHandler(async (req, res) => {
         // #swagger.tags = ['Catálogos']
@@ -107,6 +112,7 @@ prioridadRoutes.post(
 
 prioridadRoutes.put(
     '/:prioridad_id',
+    requierePermiso('GESTIONAR_PRIORIDADES'),
     validateRequest(editarPrioridadSchema),
     asyncHandler(async (req, res) => {
         // #swagger.tags = ['Catálogos']
