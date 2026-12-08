@@ -40,14 +40,36 @@ export const puedeVer = (identidad: Identidad, consulta: { cliente_id: string | 
 
 // /consultas/42 no dice de quien es la 42: hay que buscarla.
 // 404 y no 403 para no confirmar que la consulta de otro existe
-export const accesoAConsulta = async (req: Request, _res: Response, next: NextFunction): Promise<void> => {
+export const accesoAConsulta = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     const identidad = identidadDe(req);
     const consulta = await repository.buscarConsultaPorId(Number(req.params.consulta_id));
 
     if (!consulta || !puedeVer(identidad, consulta)) {
         throw new AppError('Consulta no encontrada', 404, true);
     }
+    // queda para el guardia siguiente, asi no la busca otra vez
+    res.locals.consulta = consulta;
     next();
+};
+
+// ver una consulta no alcanza para trabajar en ella: un empleado tiene que ser el asignado.
+// va despues de accesoAConsulta, que dejo la consulta en res.locals
+export const soloElAsignado = (req: Request, res: Response, next: NextFunction): void => {
+    const identidad = identidadDe(req);
+    if (identidad.tipo === 'empleado' && res.locals.consulta.empleado_id !== identidad.empleadoId) {
+        throw sinPermiso();
+    }
+    next();
+};
+
+// igual que el anterior, pero quien reasigna puede aunque no la tenga asignada
+export const asignadoOQuienReasigna = (req: Request, res: Response, next: NextFunction): void => {
+    const identidad = identidadDe(req);
+    if (tiene(identidad, 'REASIGNAR_CONSULTAS')) {
+        next();
+        return;
+    }
+    soloElAsignado(req, res, next);
 };
 
 // quien reasigna asigna a cualquiera. los demas solo pueden tomar para si una consulta libre

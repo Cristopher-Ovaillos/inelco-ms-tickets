@@ -5,14 +5,14 @@ import {
     listarSolucionesSchema, editarSolucionSchema, cambiarEstadoSolucionSchema, hacerPublicaSchema,
 } from './solucion.schema.ts';
 import { listar, editar, cambiarEstado, hacerPublica } from './solucion.controller.ts';
-import { autenticado, requierePermiso, soloEmpleado } from '../../core/middlewares/identidad.ts';
+import { autenticado, requierePermiso } from '../../core/middlewares/identidad.ts';
 import { puedeCambiarEstado, soloElAutor } from './solucion.acceso.ts';
 
 const router = Router();
 
 router.get(
     '/',
-    soloEmpleado,
+    requierePermiso('APROBAR_SOLUCION'),
     validateRequest(listarSolucionesSchema),
     asyncHandler(async (req, res) => {
         // #swagger.tags = ['Soluciones']

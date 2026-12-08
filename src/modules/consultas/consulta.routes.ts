@@ -15,7 +15,7 @@ import { crear as crearSolucion } from '../soluciones/solucion.controller.ts';
 import { metricasSchema, resueltasSchema, calificacionesSchema } from '../reportes/reporte.schema.ts';
 import { metricas, resueltas, calificaciones } from '../reportes/reporte.controller.ts';
 import { requierePermiso, soloCliente, soloEmpleado } from '../../core/middlewares/identidad.ts';
-import { puedeEntrarAConsultas, accesoAConsulta, puedeAsignar, calificacionesPropiasOPermiso, ponerClienteDeLaSesion, ponerEmpleadoDeLaSesion, calificaSoloElCliente } from './consulta.acceso.ts';
+import { puedeEntrarAConsultas, accesoAConsulta, puedeAsignar, calificacionesPropiasOPermiso, ponerClienteDeLaSesion, ponerEmpleadoDeLaSesion, calificaSoloElCliente, soloElAsignado, asignadoOQuienReasigna } from './consulta.acceso.ts';
 
 const router = Router();
 
@@ -81,7 +81,7 @@ router.get(
 
 router.get(
     '/resueltas',
-    soloEmpleado,
+    requierePermiso('VER_CONSULTAS'),
     validateRequest(resueltasSchema),
     asyncHandler(async (req, res) => {
         // #swagger.tags = ['Reportes']
@@ -100,6 +100,7 @@ router.get(
 
 router.get(
     '/calificaciones',
+    requierePermiso('VER_CONSULTAS', 'VER_METRICAS'),
     calificacionesPropiasOPermiso,
     validateRequest(calificacionesSchema),
     asyncHandler(async (req, res) => {
@@ -137,6 +138,7 @@ router.post(
     ponerEmpleadoDeLaSesion,
     validateRequest(crearSolucionSchema),
     accesoAConsulta,
+    soloElAsignado,
     asyncHandler(async (req, res) => {
         // #swagger.tags = ['Soluciones']
         // #swagger.summary = 'Un empleado propone una solucion. Nace en estado propuesta'
@@ -187,7 +189,7 @@ router.put('/:consulta_id/asignar-empleado', requierePermiso('VER_CONSULTAS', 'R
     return asignarEmpleado(req, res);
 }));
 
-router.put('/:consulta_id/cambiar-estado', requierePermiso('VER_CONSULTAS', 'VER_TODAS_CONSULTAS'), validateRequest(cambiarEstadoSchema), accesoAConsulta, asyncHandler(async (req, res) => {
+router.put('/:consulta_id/cambiar-estado', soloEmpleado, validateRequest(cambiarEstadoSchema), accesoAConsulta, asignadoOQuienReasigna, asyncHandler(async (req, res) => {
     // #swagger.tags = ['Consultas']
     // #swagger.summary = 'Cambia el estado entre abierta y en_progreso'
     /* #swagger.requestBody = {
@@ -231,7 +233,8 @@ router.post('/:consulta_id/solicitar-tecnico', soloCliente, validateRequest(cons
     return solicitarTecnico(req, res);
 }));
 
-router.post('/:consulta_id/reabrir', puedeEntrarAConsultas, validateRequest(consultaIdSchema), accesoAConsulta, asyncHandler(async (req, res) => {
+// reabrir es decir que el problema sigue: lo decide el cliente
+router.post('/:consulta_id/reabrir', soloCliente, validateRequest(consultaIdSchema), accesoAConsulta, asyncHandler(async (req, res) => {
     // #swagger.tags = ['Consultas']
     // #swagger.summary = 'Reabre una consulta cerrada (suma una reapertura)'
     // #swagger.responses[200] = { description: 'Consulta abierta de nuevo' }
@@ -239,7 +242,7 @@ router.post('/:consulta_id/reabrir', puedeEntrarAConsultas, validateRequest(cons
     return reabrir(req, res);
 }));
 
-router.post('/:consulta_id/cerrar', puedeEntrarAConsultas, calificaSoloElCliente, validateRequest(cerrarConsultaSchema), accesoAConsulta, asyncHandler(async (req, res) => {
+router.post('/:consulta_id/cerrar', puedeEntrarAConsultas, calificaSoloElCliente, validateRequest(cerrarConsultaSchema), accesoAConsulta, asignadoOQuienReasigna, asyncHandler(async (req, res) => {
     // #swagger.tags = ['Consultas']
     // #swagger.summary = 'Cierra la consulta, con calificacion y comentario opcionales'
     /* #swagger.requestBody = {
