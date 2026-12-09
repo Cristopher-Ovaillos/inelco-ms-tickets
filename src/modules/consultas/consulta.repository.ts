@@ -318,3 +318,7 @@ export const listarReasignaciones = (consultaId: number) => {
         ' FROM reasignaciones_tecnico WHERE consulta_id = $1 ORDER BY fecha_asignacion DESC, id DESC';
     return db.any<ReasignacionRow>(sql, [consultaId]);
 };
+
+export const marcarDerivada = (consultaId: number) => {
+    return db.none('UPDATE consultas_comerciales SET derivada_a_ventas = TRUE WHERE consulta_id = $1', [consultaId]);
+};

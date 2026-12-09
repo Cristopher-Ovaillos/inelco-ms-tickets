@@ -8,7 +8,7 @@ import {
 } from './consulta.schema.ts';
 import {
     crearComercial, crearTecnica, listar, detalle, listarSoluciones, asignarEmpleado, cambiarEstado, cambiarPrioridad,
-    solicitarTecnico, reabrir, cerrar, calificar, listarReasignaciones, marcarFrecuente,
+    solicitarTecnico, reabrir, cerrar, calificar, derivarAVentas, listarReasignaciones, marcarFrecuente,
 } from './consulta.controller.ts';
 import { crearSolucionSchema } from '../soluciones/solucion.schema.ts';
 import { crear as crearSolucion } from '../soluciones/solucion.controller.ts';
@@ -246,6 +246,15 @@ router.put(
         return cambiarPrioridad(req, res);
     }),
 );
+
+router.patch('/:consulta_id/derivar-a-ventas', requierePermiso('ATENDER_COMERCIAL'), validateRequest(consultaIdSchema), accesoAConsulta, asignadoOQuienReasigna, asyncHandler(async (req, res) => {
+    // #swagger.tags = ['Consultas']
+    // #swagger.summary = 'Envia la consulta comercial a ventas (CRM) y la cierra. Sin CRM conectado solo la marca'
+    // #swagger.responses[200] = { description: 'Consulta derivada' }
+    // #swagger.responses[409] = { description: 'No es comercial, esta cerrada o ya fue derivada' }
+    // #swagger.responses[502] = { description: 'El CRM no respondio y no se marco' }
+    return derivarAVentas(req, res);
+}));
 
 router.post('/:consulta_id/solicitar-tecnico', soloCliente, validateRequest(consultaIdSchema), accesoAConsulta, asyncHandler(async (req, res) => {
     // #swagger.tags = ['Consultas']

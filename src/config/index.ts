@@ -57,6 +57,10 @@ export const config = {
         users: process.env.USERS_URL || 'http://localhost:3001',
         chat: process.env.CHAT_URL || 'http://localhost:3003'
     },
+    // sistema de ventas externo. vacio = todavia no hay ninguno conectado
+    crm: {
+        url: process.env.CRM_API_URL || ''
+    },
     clima: {
         url: process.env.CLIMA_API_URL || 'https://api.open-meteo.com/v1/forecast',
         timeoutMs: parseInt(process.env.CLIMA_TIMEOUT_MS || '3000', 10)

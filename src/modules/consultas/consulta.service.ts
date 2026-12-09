@@ -16,6 +16,7 @@ import * as catalogoRepository from '../catalogos/catalogo.repository.ts';
 import { toConsultaTecnicaDto, toConsultaListaDto, toConsultaDetalleDto, toReasignacionDto } from './consulta.mapper.ts';
 import * as solucionRepository from '../soluciones/solucion.repository.ts';
 import { toSolucionDto } from '../soluciones/solucion.mapper.ts';
+import { enviarAlCrm } from './crm.client.ts';
 
 export const crearConsultaTecnica = async (dto: CrearConsultaTecnicaDto, usuarioId: string) => {
     const clima = dto.ubicacion
@@ -236,4 +237,34 @@ export const listarConsultas = async (q: ListarConsultasQuery, cola: repository.
     const data = filas.map(toConsultaListaDto);
 
     return { data: data, page: q.page, limit: q.limit, total: total };
+};
+
+// el diseño manda la oportunidad al sistema de ventas externo. ese sistema todavia no esta:
+// queda marcada, que es el dato desde el que despues se envia
+export const derivarAVentas = async (id: number) => {
+    const consulta = await obtenerConsultaExistente(id);
+    if (consulta.tipo !== 'comercial') {
+        throw new AppError('Solo se derivan las consultas comerciales', 409, true);
+    }
+    if (consulta.estado === 'cerrada') {
+        throw new AppError('La consulta está cerrada', 409, true);
+    }
+    if (consulta.derivada_a_ventas) {
+        throw new AppError('La consulta ya fue derivada a ventas', 409, true);
+    }
+    // primero el CRM: si falla, la consulta no queda como derivada sin que ventas la haya recibido
+    const recibida = await enviarAlCrm({
+        consulta_id: id,
+        cliente_id: consulta.cliente_id,
+        nombre: consulta.guest_nombre,
+        email: consulta.guest_email,
+        telefono: consulta.guest_telefono,
+        descripcion: consulta.descripcion,
+    });
+    await repository.marcarDerivada(id);
+    // si ventas ya la tiene, soporte termino. sin CRM queda abierta para seguirla desde aca
+    if (recibida) {
+        await repository.cerrarConsulta(id, false, null, null);
+    }
+    return recargarConsulta(id);
 };

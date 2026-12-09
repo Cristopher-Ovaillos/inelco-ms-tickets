@@ -105,3 +105,8 @@ export const listarReasignaciones = async (req: Request, res: Response) => {
     const reasignaciones = await service.listarReasignaciones(idDeLaUrl(req));
     sendSuccess(res, reasignaciones);
 };
+
+export const derivarAVentas = async (req: Request, res: Response) => {
+    const consulta = await service.derivarAVentas(idDeLaUrl(req));
+    sendSuccess(res, consulta);
+};
