@@ -2,12 +2,12 @@ import { Router } from 'express';
 import { asyncHandler } from '../../core/utils/asyncHandler.ts';
 import { validateRequest } from '../../core/middlewares/validateRequest.ts';
 import {
-    crearConsultaTecnicaSchema, listarConsultasSchema, consultaIdSchema,
+    crearConsultaComercialSchema, crearConsultaTecnicaSchema, listarConsultasSchema, consultaIdSchema,
     asignarEmpleadoSchema, cambiarEstadoSchema, cambiarPrioridadSchema, cerrarConsultaSchema, calificarConsultaSchema,
     marcarFrecuenteSchema,
 } from './consulta.schema.ts';
 import {
-    crearTecnica, listar, detalle, listarSoluciones, asignarEmpleado, cambiarEstado, cambiarPrioridad,
+    crearComercial, crearTecnica, listar, detalle, listarSoluciones, asignarEmpleado, cambiarEstado, cambiarPrioridad,
     solicitarTecnico, reabrir, cerrar, calificar, listarReasignaciones, marcarFrecuente,
 } from './consulta.controller.ts';
 import { crearSolucionSchema } from '../soluciones/solucion.schema.ts';
@@ -15,7 +15,7 @@ import { crear as crearSolucion } from '../soluciones/solucion.controller.ts';
 import { metricasSchema, resueltasSchema, calificacionesSchema } from '../reportes/reporte.schema.ts';
 import { metricas, resueltas, calificaciones } from '../reportes/reporte.controller.ts';
 import { requierePermiso, soloCliente, soloEmpleado } from '../../core/middlewares/identidad.ts';
-import { puedeEntrarAConsultas, accesoAConsulta, puedeAsignar, calificacionesPropiasOPermiso, ponerClienteDeLaSesion, ponerEmpleadoDeLaSesion, calificaSoloElCliente, soloElAsignado, asignadoOQuienReasigna } from './consulta.acceso.ts';
+import { puedeEntrarAConsultas, accesoAConsulta, puedeAsignar, calificacionesPropiasOPermiso, invitadoOCliente, ponerClienteDeLaSesion, ponerEmpleadoDeLaSesion, calificaSoloElCliente, soloElAsignado, asignadoOQuienReasigna } from './consulta.acceso.ts';
 
 const router = Router();
 
@@ -44,6 +44,28 @@ router.post('/tecnicas', soloCliente, ponerClienteDeLaSesion, validateRequest(cr
     // #swagger.responses[201] = { description: 'Consulta creada' }
     // #swagger.responses[400] = { description: 'Datos inválidos o tópico/prioridad inexistente' }
     return crearTecnica(req, res);
+}));
+
+// la usa un invitado sin sesion, o un cliente desde "nueva consulta"
+router.post('/comerciales', invitadoOCliente, validateRequest(crearConsultaComercialSchema), asyncHandler(async (req, res) => {
+    // #swagger.tags = ['Consultas']
+    // #swagger.summary = 'Crea una consulta comercial, de invitado o de cliente'
+    /* #swagger.requestBody = {
+        required: true,
+        content: { 'application/json': { schema: {
+            type: 'object',
+            properties: {
+                topico_id: { type: 'integer', example: 4 },
+                descripcion: { type: 'string', example: 'Quisiera cotizar 10 camaras' },
+                guest_nombre: { type: 'string', example: 'Juan Invitado' },
+                guest_email: { type: 'string', example: 'juan@mail.com' },
+                guest_telefono: { type: 'string', example: '299123456' }
+            }
+        } } }
+    } */
+    // #swagger.responses[201] = { description: 'Consulta creada' }
+    // #swagger.responses[400] = { description: 'Datos invalidos o topico que no es comercial' }
+    return crearComercial(req, res);
 }));
 
 router.get('/', puedeEntrarAConsultas, validateRequest(listarConsultasSchema), asyncHandler(async (req, res) => {

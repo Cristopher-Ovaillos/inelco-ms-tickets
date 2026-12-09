@@ -141,3 +141,21 @@ export const calificaSoloElCliente = (req: Request, _res: Response, next: NextFu
     }
     next();
 };
+
+// una comercial la manda un invitado (sin identidad) o un cliente. el cliente_id sale de la sesion,
+// nunca del cuerpo, y con sesion no valen los datos de invitado
+export const invitadoOCliente = (req: Request, _res: Response, next: NextFunction): void => {
+    if (req.identidad && req.identidad.tipo !== 'cliente') {
+        throw sinPermiso();
+    }
+    if (req.body) {
+        req.body.cliente_id = null;
+        if (req.identidad) {
+            req.body.cliente_id = req.identidad.clienteId;
+            delete req.body.guest_nombre;
+            delete req.body.guest_email;
+            delete req.body.guest_telefono;
+        }
+    }
+    next();
+};

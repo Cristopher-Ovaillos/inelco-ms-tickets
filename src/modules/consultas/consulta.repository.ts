@@ -1,5 +1,5 @@
 import { db } from '../../config/database.ts';
-import { type CrearConsultaTecnicaDto, type ListarConsultasQuery } from './consulta.schema.ts';
+import { type CrearConsultaTecnicaDto, type CrearConsultaComercialDto, type ListarConsultasQuery } from './consulta.schema.ts';
 
 export interface ConsultaRow {
     id: number;
@@ -36,6 +36,23 @@ export const crearConsultaTecnica = (dto: CrearConsultaTecnicaDto, datosSistema:
         );
 
         return { consulta, tecnica };
+    });
+
+// igual que la tecnica: la consulta y su parte comercial en una transaccion
+export const crearConsultaComercial = (dto: CrearConsultaComercialDto, prioridadId: number) =>
+    db.tx(async (t) => {
+        const consulta = await t.one<{ id: number }>(
+            `INSERT INTO consultas (cliente_id, topico_id, prioridad_id, descripcion)
+             VALUES ($1, $2, $3, $4)
+             RETURNING id`,
+            [dto.cliente_id, dto.topico_id, prioridadId, dto.descripcion]
+        );
+        await t.none(
+            `INSERT INTO consultas_comerciales (consulta_id, guest_nombre, guest_email, guest_telefono)
+             VALUES ($1, $2, $3, $4)`,
+            [consulta.id, dto.guest_nombre || null, dto.guest_email || null, dto.guest_telefono || null]
+        );
+        return consulta.id;
     });
 
 export interface ConsultaListaRow {

@@ -1,6 +1,7 @@
 import { AppError } from '../../core/errors/AppError.ts';
 import {
     type CrearConsultaTecnicaDto,
+    type CrearConsultaComercialDto,
     type ListarConsultasQuery,
     type AsignarEmpleadoBody,
     type CerrarConsultaBody,
@@ -9,6 +10,7 @@ import {
 import * as repository from './consulta.repository.ts';
 import { obtenerClima } from './clima.client.ts';
 import { abrirSala } from './chat.client.ts';
+import * as catalogoRepository from '../catalogos/catalogo.repository.ts';
 import { toConsultaTecnicaDto, toConsultaListaDto, toConsultaDetalleDto, toReasignacionDto } from './consulta.mapper.ts';
 import * as solucionRepository from '../soluciones/solucion.repository.ts';
 import { toSolucionDto } from '../soluciones/solucion.mapper.ts';
@@ -39,6 +41,19 @@ export const crearConsultaTecnica = async (dto: CrearConsultaTecnicaDto, usuario
         }
         throw error;
     }
+};
+
+// la prioridad no la elige quien consulta: sale del topico
+export const crearConsultaComercial = async (dto: CrearConsultaComercialDto, usuarioId: string | null) => {
+    const topico = await catalogoRepository.buscarTopico(dto.topico_id);
+    // un topico con especialidad es tecnico
+    if (!topico || !topico.activo || topico.especialidad_id !== null) {
+        throw new AppError('Error de validación', 400, true, { topico_id: ['Elegí un tópico comercial'] });
+    }
+
+    const id = await repository.crearConsultaComercial(dto, topico.prioridad_id);
+    await abrirSala(id, usuarioId, dto.descripcion);
+    return recargarConsulta(id);
 };
 
 // busca la consulta; si no existe responde 404

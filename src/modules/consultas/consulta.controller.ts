@@ -10,6 +10,16 @@ export const crearTecnica = async (req: Request, res: Response) => {
     sendSuccess(res, consulta, 201, 'Consulta técnica creada');
 };
 
+export const crearComercial = async (req: Request, res: Response) => {
+    // un invitado no tiene identidad: la sala queda sin usuario
+    let usuarioId: string | null = null;
+    if (req.identidad) {
+        usuarioId = req.identidad.usuarioId;
+    }
+    const consulta = await service.crearConsultaComercial(req.body, usuarioId);
+    sendSuccess(res, consulta, 201, 'Consulta comercial creada');
+};
+
 export const detalle = async (req: Request, res: Response) => {
     const consulta = await service.obtenerConsulta(Number(req.params.consulta_id));
     sendSuccess(res, consulta);
