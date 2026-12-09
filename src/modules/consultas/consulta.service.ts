@@ -205,9 +205,9 @@ export const listarReasignaciones = async (id: number) => {
     return filas.map(toReasignacionDto);
 };
 
-export const listarConsultas = async (q: ListarConsultasQuery) => {
+export const listarConsultas = async (q: ListarConsultasQuery, cola: repository.Cola | null) => {
     const offset = q.page * q.limit;
-    const { filas, total } = await repository.listarConsultas(q, offset);
+    const { filas, total } = await repository.listarConsultas(q, offset, cola);
     const data = filas.map(toConsultaListaDto);
 
     return { data: data, page: q.page, limit: q.limit, total: total };

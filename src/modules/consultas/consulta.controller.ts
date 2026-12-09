@@ -2,6 +2,7 @@ import { type Request, type Response } from 'express';
 import { sendSuccess, sendPaginated } from '../../core/utils/responseHandler.ts';
 import { type ListarConsultasQuery } from './consulta.schema.ts';
 import * as service from './consulta.service.ts';
+import { type Cola } from './consulta.repository.ts';
 import { identidadDe, tiene } from '../../core/middlewares/identidad.ts';
 
 export const crearTecnica = async (req: Request, res: Response) => {
@@ -28,13 +29,20 @@ export const listar = async (req: Request, res: Response) => {
     if (identidad.tipo === 'cliente') {
         query.cliente_id = identidad.clienteId as string;
     }
+    let cola: Cola | null = null;
     if (identidad.tipo === 'empleado' && !tiene(identidad, 'VER_TODAS_CONSULTAS')) {
-        // el texto 'null' pide las que nadie tomo, y esas si las puede ver
-        if (query.empleado_id !== 'null') {
+        // el texto 'null' pide las que nadie tomo: de esas ve solo las que podria tomar (ver puedeVer)
+        if (query.empleado_id === 'null') {
+            cola = {
+                comerciales: tiene(identidad, 'ATENDER_COMERCIAL'),
+                tecnicas: tiene(identidad, 'VER_CONSULTAS'),
+                especialidades: identidad.especialidades,
+            };
+        } else {
             query.empleado_id = identidad.empleadoId as string;
         }
     }
-    const resultado = await service.listarConsultas(query);
+    const resultado = await service.listarConsultas(query, cola);
     sendPaginated(res, resultado.data, resultado.page, resultado.limit, resultado.total);
 };
 

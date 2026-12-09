@@ -171,7 +171,7 @@ router.get('/:consulta_id/reasignaciones', requierePermiso('VER_CONSULTAS', 'VER
     return listarReasignaciones(req, res);
 }));
 
-router.put('/:consulta_id/asignar-empleado', requierePermiso('VER_CONSULTAS', 'REASIGNAR_CONSULTAS'), validateRequest(asignarEmpleadoSchema), puedeAsignar, asyncHandler(async (req, res) => {
+router.put('/:consulta_id/asignar-empleado', requierePermiso('VER_CONSULTAS', 'ATENDER_COMERCIAL', 'REASIGNAR_CONSULTAS'), validateRequest(asignarEmpleadoSchema), puedeAsignar, asyncHandler(async (req, res) => {
     // #swagger.tags = ['Consultas']
     // #swagger.summary = 'Asigna la consulta a un empleado y deja el historial'
     /* #swagger.requestBody = {

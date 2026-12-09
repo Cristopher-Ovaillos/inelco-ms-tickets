@@ -16,7 +16,7 @@ export const puedeEntrarAConsultas = (req: Request, _res: Response, next: NextFu
         next();
         return;
     }
-    if (tiene(identidad, 'VER_CONSULTAS', 'VER_TODAS_CONSULTAS')) {
+    if (tiene(identidad, 'VER_CONSULTAS', 'ATENDER_COMERCIAL', 'VER_TODAS_CONSULTAS')) {
         next();
         return;
     }
@@ -24,18 +24,25 @@ export const puedeEntrarAConsultas = (req: Request, _res: Response, next: NextFu
 };
 
 // solo responde si o no, sin buscar nada, para poder usarla tambien desde soluciones
-export const puedeVer = (identidad: Identidad, consulta: { cliente_id: string | null; empleado_id: string | null }): boolean => {
+export const puedeVer = (identidad: Identidad, consulta: repository.ConsultaListaRow): boolean => {
     if (identidad.tipo === 'cliente') {
         return consulta.cliente_id === identidad.clienteId;
     }
     if (tiene(identidad, 'VER_TODAS_CONSULTAS')) {
         return true;
     }
-    // las que nadie tomo las ven todos los tecnicos, si no, no podrian tomarlas
-    if (consulta.empleado_id === null) {
-        return true;
+    if (consulta.empleado_id !== null) {
+        return consulta.empleado_id === identidad.empleadoId;
     }
-    return consulta.empleado_id === identidad.empleadoId;
+    // nadie la tomo: la ve quien podria tomarla.
+    // una comercial la toma quien atiende comercial, una tecnica quien domina la especialidad del topico
+    if (consulta.tipo === 'comercial') {
+        return tiene(identidad, 'ATENDER_COMERCIAL');
+    }
+    if (consulta.especialidad_id === null) {
+        return false;
+    }
+    return tiene(identidad, 'VER_CONSULTAS') && identidad.especialidades.includes(consulta.especialidad_id);
 };
 
 // /consultas/42 no dice de quien es la 42: hay que buscarla.
@@ -86,6 +93,10 @@ export const puedeAsignar = async (req: Request, _res: Response, next: NextFunct
 
     if (!estaLibre || !laTomaParaSi) {
         throw sinPermiso();
+    }
+    // tomar una que no esta en su cola seria la forma de saltearse el filtro: para esa persona no existe
+    if (!puedeVer(identidad, consulta)) {
+        throw new AppError('Consulta no encontrada', 404, true);
     }
     next();
 };

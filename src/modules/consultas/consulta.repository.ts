@@ -96,7 +96,14 @@ export const buscarConsultaPorId = (id: number) => {
     return db.oneOrNone<ConsultaListaRow>(sql, [id]);
 };
 
-export const listarConsultas = async (q: ListarConsultasQuery, offset: number) => {
+// lo que un empleado sin vista global puede ver entre las consultas sin asignar
+export interface Cola {
+    comerciales: boolean;
+    tecnicas: boolean;
+    especialidades: number[];
+}
+
+export const listarConsultas = async (q: ListarConsultasQuery, offset: number, cola: Cola | null) => {
     /*  cada filtro que el cliente manda agrega una condicion al WHERE.
         los valores van como parametros ($<nombre>), nunca pegados en el texto del SQL.
         1 = 1 siempre es verdadero: sirve para que cada condicion de abajo empiece con AND
@@ -132,6 +139,11 @@ export const listarConsultas = async (q: ListarConsultasQuery, offset: number) =
     if (q.search) {
         // || une textos y ILIKE ignora mayusculas: busca el texto en cualquier parte de la descripcion
         where += " AND c.descripcion ILIKE '%' || $<search> || '%'";
+    }
+
+    if (cola) {
+        where += ' AND ((cc.consulta_id IS NOT NULL AND $<tomaComerciales>)' +
+            ' OR (ct.consulta_id IS NOT NULL AND $<tomaTecnicas> AND t.especialidad_id = ANY($<especialidades>::int[])))';
     }
 
     // el orden no puede ir como parametro: se elige entre cuatro textos fijos escritos aca
@@ -173,6 +185,10 @@ export const listarConsultas = async (q: ListarConsultasQuery, offset: number) =
         search: q.search,
         limit: q.limit,
         offset: offset,
+        // sin cola estos tres no aparecen en el WHERE
+        tomaComerciales: cola !== null && cola.comerciales,
+        tomaTecnicas: cola !== null && cola.tecnicas,
+        especialidades: cola === null ? [] : cola.especialidades,
     };
 
     const filas = await db.any<ConsultaListaRow>(sqlFilas, valores);
