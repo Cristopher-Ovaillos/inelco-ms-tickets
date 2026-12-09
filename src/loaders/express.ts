@@ -28,7 +28,8 @@ export  const expressLoader = ({app}: {app: Application}) : void =>{
     //limitador de peticiones para prevenir ataques de fuerza bruta
     const limiter = rateLimit({
         windowMs: 15 * 60 * 1000, // 15 minutos
-        limit: 100, // max de peticiones por ventana (windowMs) y por IP
+        // todo llega desde el gateway, que ya limita por IP: aca la IP es siempre la del gateway y con 100 se bloqueaban todos juntos
+        limit: 20000, // max de peticiones por ventana (windowMs) y por IP
         standardHeaders: true, // devuelve info de limitacion en headers
         legacyHeaders: false, // desactiva los headers X-RateLimit-* antiguos
         message: {status: 429, message: 'Demasiadas peticiones, por favor intente mas tarde.'},
