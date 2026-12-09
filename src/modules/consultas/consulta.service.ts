@@ -8,11 +8,12 @@ import {
 } from './consulta.schema.ts';
 import * as repository from './consulta.repository.ts';
 import { obtenerClima } from './clima.client.ts';
+import { abrirSala } from './chat.client.ts';
 import { toConsultaTecnicaDto, toConsultaListaDto, toConsultaDetalleDto, toReasignacionDto } from './consulta.mapper.ts';
 import * as solucionRepository from '../soluciones/solucion.repository.ts';
 import { toSolucionDto } from '../soluciones/solucion.mapper.ts';
 
-export const crearConsultaTecnica = async (dto: CrearConsultaTecnicaDto) => {
+export const crearConsultaTecnica = async (dto: CrearConsultaTecnicaDto, usuarioId: string) => {
     const clima = dto.ubicacion
         ? await obtenerClima(dto.ubicacion.latitud, dto.ubicacion.longitud)
         : null;
@@ -26,6 +27,7 @@ export const crearConsultaTecnica = async (dto: CrearConsultaTecnicaDto) => {
 
     try {
         const { consulta, tecnica } = await repository.crearConsultaTecnica(dto, datosSistema);
+        await abrirSala(consulta.id, usuarioId, consulta.descripcion);
         return toConsultaTecnicaDto(consulta, tecnica);
     } catch (error) {
         // 23503 = clave foranea: no existe el topico o la prioridad.

@@ -6,7 +6,7 @@ import { type Cola } from './consulta.repository.ts';
 import { identidadDe, tiene } from '../../core/middlewares/identidad.ts';
 
 export const crearTecnica = async (req: Request, res: Response) => {
-    const consulta = await service.crearConsultaTecnica(req.body);
+    const consulta = await service.crearConsultaTecnica(req.body, identidadDe(req).usuarioId);
     sendSuccess(res, consulta, 201, 'Consulta técnica creada');
 };
 
