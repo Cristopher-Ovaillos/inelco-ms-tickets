@@ -55,8 +55,10 @@ export const crearConsultaComercial = async (dto: CrearConsultaComercialDto, usu
     }
 
     const id = await repository.crearConsultaComercial(dto, topico.prioridad_id);
-    await abrirSala(id, usuarioId, dto.descripcion);
-    return recargarConsulta(id);
+    const sala = await abrirSala(id, usuarioId, dto.descripcion);
+    const consulta = await recargarConsulta(id);
+    // con el codigo el invitado vuelve a su conversacion: se entrega solo ahora
+    return { ...consulta, codigo_chat: sala?.codigo_invitado ?? null };
 };
 
 // busca la consulta; si no existe responde 404
