@@ -36,3 +36,8 @@ export const editarPrioridad = async (req: Request, res: Response) => {
     const prioridad = await service.editarPrioridad(id, req.body.nombre);
     sendSuccess(res, prioridad);
 };
+
+export const listarTopicosComerciales = async (_req: Request, res: Response) => {
+    const topicos = await service.listarTopicos({ activo: true, tipo: 'comercial' });
+    sendSuccess(res, topicos);
+};

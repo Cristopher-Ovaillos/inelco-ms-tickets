@@ -7,6 +7,7 @@ import {
 } from './catalogo.schema.ts';
 import {
     listarTopicos,
+    listarTopicosComerciales,
     crearTopico,
     editarTopico,
     listarPrioridades,
@@ -17,6 +18,14 @@ import { autenticado, requierePermiso } from '../../core/middlewares/identidad.t
 
 export const topicoRoutes = Router();
 export const prioridadRoutes = Router();
+
+// sin sesion: el formulario de invitado necesita esta lista
+topicoRoutes.get('/comerciales', asyncHandler(async (req, res) => {
+    // #swagger.tags = ['Catálogos']
+    // #swagger.summary = 'Tópicos comerciales activos, publicos'
+    // #swagger.responses[200] = { description: 'Lista de tópicos' }
+    return listarTopicosComerciales(req, res);
+}));
 
 // catalogos: para leerlos alcanza con la sesion, para cambiarlos hace falta permiso
 topicoRoutes.get('/', autenticado, validateRequest(listarTopicosSchema), asyncHandler(async (req, res) => {
