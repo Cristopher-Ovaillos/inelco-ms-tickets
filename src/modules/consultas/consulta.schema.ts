@@ -95,3 +95,28 @@ export const marcarFrecuenteSchema = z.object({
 export type AsignarEmpleadoBody = z.infer<typeof asignarEmpleadoSchema>['body'];
 export type CerrarConsultaBody = z.infer<typeof cerrarConsultaSchema>['body'];
 export type CalificarConsultaBody = z.infer<typeof calificarConsultaSchema>['body'];
+
+// el invitado deja nombre y correo. al cliente con sesion no se le piden: ya estan en su cuenta
+export const crearConsultaComercialSchema = z.object({
+    body: z.object({
+        // lo completa el guardia invitadoOCliente, null = invitado
+        cliente_id: z.uuid('cliente_id inválido').nullable(),
+        topico_id: z.number('topico_id debe ser un número').int().positive(),
+        descripcion: z.string().trim().min(1, 'La descripción es obligatoria').max(2000),
+        guest_nombre: z.string().trim().max(100).optional(),
+        guest_email: z.email('El email no es válido').max(150).optional(),
+        guest_telefono: z.string().trim().max(50).optional(),
+    }).superRefine((body, contexto) => {
+        if (body.cliente_id !== null) {
+            return;
+        }
+        if (!body.guest_nombre) {
+            contexto.addIssue({ code: 'custom', path: ['guest_nombre'], message: 'El nombre es obligatorio' });
+        }
+        if (!body.guest_email) {
+            contexto.addIssue({ code: 'custom', path: ['guest_email'], message: 'El email es obligatorio' });
+        }
+    }),
+});
+
+export type CrearConsultaComercialDto = z.infer<typeof crearConsultaComercialSchema>['body'];
