@@ -62,7 +62,7 @@ const idDeLaUrl = (req: Request): number => {
 };
 
 export const asignarEmpleado = async (req: Request, res: Response) => {
-    const consulta = await service.asignarEmpleado(idDeLaUrl(req), req.body);
+    const consulta = await service.asignarEmpleado(idDeLaUrl(req), req.body, identidadDe(req));
     sendSuccess(res, consulta);
 };
 

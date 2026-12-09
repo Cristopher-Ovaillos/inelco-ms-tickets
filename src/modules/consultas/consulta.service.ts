@@ -9,7 +9,9 @@ import {
 } from './consulta.schema.ts';
 import * as repository from './consulta.repository.ts';
 import { obtenerClima } from './clima.client.ts';
-import { abrirSala } from './chat.client.ts';
+import { abrirSala, sumarTecnico } from './chat.client.ts';
+import { buscarUsuarioDeEmpleado } from './users.client.ts';
+import { type Identidad } from '../../core/middlewares/identidad.ts';
 import * as catalogoRepository from '../catalogos/catalogo.repository.ts';
 import { toConsultaTecnicaDto, toConsultaListaDto, toConsultaDetalleDto, toReasignacionDto } from './consulta.mapper.ts';
 import * as solucionRepository from '../soluciones/solucion.repository.ts';
@@ -115,7 +117,7 @@ export const cambiarEstado = async (id: number, estado: string) => {
     return recargarConsulta(id);
 };
 
-export const asignarEmpleado = async (id: number, body: AsignarEmpleadoBody) => {
+export const asignarEmpleado = async (id: number, body: AsignarEmpleadoBody, quienAsigna: Identidad) => {
     const consulta = await obtenerConsultaExistente(id);
 
     if (consulta.estado === 'cerrada') {
@@ -141,6 +143,12 @@ export const asignarEmpleado = async (id: number, body: AsignarEmpleadoBody) => 
     if (!resultado) {
         // entre la lectura y el UPDATE otro cambio el empleado
         throw new AppError('La consulta cambió de empleado mientras se asignaba, probá de nuevo', 409, true);
+    }
+
+    // sin estar en la sala el tecnico no puede leer ni responder el chat
+    const usuarioId = await buscarUsuarioDeEmpleado(body.empleado_id, quienAsigna);
+    if (usuarioId) {
+        await sumarTecnico(id, usuarioId);
     }
     return recargarConsulta(id);
 };

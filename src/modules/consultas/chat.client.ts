@@ -23,3 +23,7 @@ const avisarAChat = async (ruta: string, datos: object): Promise<void> => {
 export const abrirSala = (consultaId: number, usuarioId: string | null, mensajeInicial: string) => {
     return avisarAChat('/chats', { consulta_id: consultaId, usuario_id: usuarioId, mensaje_inicial: mensajeInicial });
 };
+
+export const sumarTecnico = (consultaId: number, usuarioId: string) => {
+    return avisarAChat('/chats/internos/participantes', { consulta_id: consultaId, usuario_id: usuarioId });
+};
